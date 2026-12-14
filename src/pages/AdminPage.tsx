@@ -144,6 +144,10 @@ export function AdminPage() {
 	const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
 	const [newPasskeyName, setNewPasskeyName] = useState('');
 	const [capForm, setCapForm] = useState({ count: 32, salt_size: 32, difficulty: 4 });
+	const [kestrelUrl, setKestrelUrl] = useState('https://kestrel.crzliang.cn/v1/track');
+	const [kestrelSiteId, setKestrelSiteId] = useState('blog');
+	const [kestrelSyncing, setKestrelSyncing] = useState(false);
+	const [kestrelProgress, setKestrelProgress] = useState('');
 
 	// Posts UI state
 	const [editingPost, setEditingPost] = useState<PostFormState | null>(null);
@@ -3181,6 +3185,100 @@ export function AdminPage() {
 										}}
 									>
 										保存验证配置
+									</button>
+								</div>
+							</div>
+
+							{/* Kestrel PV/UV Sync */}
+							<div className="adm-panel" style={{ background: 'var(--bg-0)', marginTop: '1.5rem' }}>
+								<div className="adm-panel-head">
+									<h2 className="adm-panel-title">从 Kestrel 同步历史 PV / UV</h2>
+									{kestrelProgress && <span className="adm-badge is-accent">{kestrelProgress}</span>}
+								</div>
+								<p style={{ margin: '0 0 0.85rem', fontSize: '0.84rem', color: 'var(--ink-soft)' }}>
+									在白名单域名（如 https://blog.crzliang.cn）下点击同步，浏览器会从 Kestrel 只读接口拉取全站与每篇文章的历史 PV/UV 并写入数据库。
+								</p>
+								<div className="admin-row">
+									<div className="admin-field">
+										<label>Kestrel 只读接口</label>
+										<input
+											value={kestrelUrl}
+											onChange={(e) => setKestrelUrl(e.target.value)}
+											placeholder="https://kestrel.crzliang.cn/v1/track"
+										/>
+									</div>
+									<div className="admin-field">
+										<label>Site ID</label>
+										<input
+											value={kestrelSiteId}
+											onChange={(e) => setKestrelSiteId(e.target.value)}
+											placeholder="blog"
+										/>
+									</div>
+								</div>
+								<div style={{ marginTop: '1rem' }}>
+									<button
+										type="button"
+										className="ui-btn btn-primary"
+										disabled={kestrelSyncing}
+										onClick={async () => {
+											setKestrelSyncing(true);
+											setKestrelProgress('正在读取全站统计…');
+											try {
+												const fetchOne = async (p: string) => {
+													const u = new URL(kestrelUrl);
+													u.searchParams.set('siteId', kestrelSiteId);
+													u.searchParams.set('path', p);
+													const res = await fetch(u.toString(), { method: 'GET', credentials: 'omit' });
+													if (!res.ok) throw new Error(`Kestrel 返回 ${res.status}（请确认当前在白名单域名下访问）`);
+													return (await res.json()) as {
+														site_pv?: number;
+														site_uv?: number;
+														page_pv?: number;
+														page_uv?: number;
+													};
+												};
+
+												const rootData = await fetchOne('/');
+												let sitePV = Number(rootData.site_pv || 0);
+												let siteUV = Number(rootData.site_uv || 0);
+												const pages: Array<{ path: string; pv: number; uv: number }> = [
+													{ path: '/', pv: Number(rootData.page_pv || 0), uv: Number(rootData.page_uv || 0) },
+												];
+
+												for (let i = 0; i < posts.length; i++) {
+													const post = posts[i];
+													setKestrelProgress(`读取文章 ${i + 1} / ${posts.length}`);
+													try {
+														const d = await fetchOne(post.permalink);
+														if (Number(d.site_pv || 0) > sitePV) sitePV = Number(d.site_pv || 0);
+														if (Number(d.site_uv || 0) > siteUV) siteUV = Number(d.site_uv || 0);
+														pages.push({
+															path: post.permalink,
+															pv: Number(d.page_pv || 0),
+															uv: Number(d.page_uv || 0),
+														});
+													} catch {}
+												}
+
+												setKestrelProgress('正在写入数据库…');
+												const imported = await api.adminImportViews({
+													site_pv: sitePV,
+													site_uv: siteUV,
+													pages,
+												});
+												setKestrelProgress(`完成 · PV ${imported.site_pv} / UV ${imported.site_uv}`);
+												notify(`已同步全站 PV ${imported.site_pv} / UV ${imported.site_uv} 及 ${imported.posts_updated} 篇文章浏览量`);
+												await refreshAll();
+											} catch (e: any) {
+												setKestrelProgress('');
+												notify(`同步失败: ${e.message}`);
+											} finally {
+												setKestrelSyncing(false);
+											}
+										}}
+									>
+										{kestrelSyncing ? '同步中…' : '立即从 Kestrel 同步'}
 									</button>
 								</div>
 							</div>

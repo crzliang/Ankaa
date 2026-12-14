@@ -427,6 +427,15 @@ export const api = {
 			method: 'PUT',
 			body: JSON.stringify(payload),
 		}),
+	adminImportViews: (payload: {
+		site_pv: number;
+		site_uv: number;
+		pages: Array<{ path: string; pv: number; uv: number }>;
+	}) =>
+		request<{ counters_synced: number; posts_updated: number; site_pv: number; site_uv: number }>(
+			'/api/admin/views/import',
+			{ method: 'POST', body: JSON.stringify(payload) },
+		),
 	adminCreateDevice: (payload: Omit<Device, 'id'>) =>
 		request<Device>('/api/admin/devices', { method: 'POST', body: JSON.stringify(payload) }),
 	adminUpdateDevice: (id: number, payload: Omit<Device, 'id'>) =>

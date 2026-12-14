@@ -132,6 +132,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("PUT /api/admin/settings/auth", s.requireAdmin(s.handleAdminSaveAuthConfig))
 	s.mux.HandleFunc("GET /api/admin/settings/cap", s.requireAdmin(s.handleAdminGetCapConfig))
 	s.mux.HandleFunc("PUT /api/admin/settings/cap", s.requireAdmin(s.handleAdminSaveCapConfig))
+	s.mux.HandleFunc("POST /api/admin/views/import", s.requireAdmin(s.handleAdminImportViews))
 	s.mux.HandleFunc("POST /api/admin/devices", s.requireAdmin(s.handleAdminCreateDevice))
 	s.mux.HandleFunc("PUT /api/admin/devices/{id}", s.requireAdmin(s.handleAdminUpdateDevice))
 	s.mux.HandleFunc("DELETE /api/admin/devices/{id}", s.requireAdmin(s.handleAdminDeleteDevice))
