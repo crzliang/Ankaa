@@ -17,7 +17,7 @@ func (s *Server) defaultSiteConfig() model.SiteConfig {
 	return model.SiteConfig{
 		Name:            s.cfg.SiteName,
 		Tagline:         s.cfg.SiteTagline,
-		Description:     s.cfg.SiteName + " — 一个简约、克制的个人博客",
+		Description:     s.cfg.SiteName,
 		Author:          s.cfg.SiteName,
 		Email:           "me@crzliang.cn",
 		SiteURL:         s.cfg.SiteURL,
