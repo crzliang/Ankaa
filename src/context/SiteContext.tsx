@@ -21,7 +21,7 @@ const DEFAULT_SOCIALS: SocialLink[] = [];
 interface SiteContextValue {
 	siteConfig: SiteConfig;
 	socials: SocialLink[];
-	refreshSite: () => Promise<void>;
+	refreshSite: (fresh?: boolean) => Promise<void>;
 }
 
 const SiteContext = createContext<SiteContextValue>({
@@ -34,9 +34,9 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
 	const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
 	const [socials, setSocials] = useState<SocialLink[]>(DEFAULT_SOCIALS);
 
-	const refreshSite = useCallback(async () => {
+	const refreshSite = useCallback(async (fresh = false) => {
 		try {
-			const res = await api.settings();
+			const res = await api.settings(fresh);
 			if (res.site) setSiteConfig({ ...DEFAULT_CONFIG, ...res.site });
 			if (Array.isArray(res.socials)) setSocials(res.socials);
 		} catch {}

@@ -21,6 +21,7 @@ export function PostDetailPage() {
 	const proseRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
+		let cancelled = false;
 		setLoading(true);
 		setError('');
 		setUnlockedContent(null);
@@ -28,9 +29,18 @@ export function PostDetailPage() {
 		setUnlockError('');
 		api
 			.postByPermalink(permalink)
-			.then(setData)
-			.catch((e) => setError(e.message || '文章不存在'))
-			.finally(() => setLoading(false));
+			.then((res) => {
+				if (!cancelled) setData(res);
+			})
+			.catch((e) => {
+				if (!cancelled) setError(e.message || '文章不存在');
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, [permalink]);
 
 	const rawContent = unlockedContent ?? data?.post.content ?? '';

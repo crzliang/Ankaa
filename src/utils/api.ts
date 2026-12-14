@@ -232,9 +232,10 @@ function isCacheablePublicGet(path: string, method: string): boolean {
 	return path.startsWith('/api/');
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit & { fresh?: boolean }): Promise<T> {
 	const method = (init?.method || 'GET').toUpperCase();
-	const cacheable = isCacheablePublicGet(path, method);
+	const fresh = Boolean(init?.fresh);
+	const cacheable = !fresh && isCacheablePublicGet(path, method);
 
 	if (cacheable) {
 		const hit = publicCache.get(path);
@@ -251,7 +252,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 	if (token && path.startsWith('/api/admin')) {
 		headers.set('Authorization', `Bearer ${token}`);
 	}
-	const res = await fetch(path, { ...init, headers });
+	let fetchPath = path;
+	const fetchInit: RequestInit = { ...init, headers };
+	if (fresh || path.startsWith('/api/admin')) {
+		fetchInit.cache = 'no-store';
+	}
+	if (fresh && method === 'GET') {
+		const sep = path.includes('?') ? '&' : '?';
+		fetchPath = `${path}${sep}_t=${Date.now()}`;
+	}
+	const res = await fetch(fetchPath, fetchInit);
 	const text = await res.text();
 	let data: any = null;
 	if (text) {
@@ -279,7 +289,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-	overview: () => request<Overview>('/api/overview'),
+	overview: (fresh = false) => request<Overview>('/api/overview', { fresh }),
 	posts: (params?: { page?: number; limit?: number; category?: string; tag?: string }) => {
 		const sp = new URLSearchParams();
 		if (params?.page) sp.set('page', String(params.page));
@@ -307,13 +317,13 @@ export const api = {
 		}),
 	getViews: (path?: string) =>
 		request<ViewStats>(`/api/views${path ? `?path=${encodeURIComponent(path)}` : ''}`),
-	movies: () => request<{ items: Movie[] }>('/api/movies'),
-	games: () => request<{ items: Game[] }>('/api/games'),
-	friends: () => request<{ groups: FriendGroup[] }>('/api/friends'),
-	travel: () => request<{ years: TravelYearGroup[]; routes: TravelRoute[] }>('/api/travel'),
-	page: (slug: string) => request<PageContent>(`/api/pages/${encodeURIComponent(slug)}`),
-	settings: () => request<{ site: SiteConfig; socials: SocialLink[] }>('/api/settings'),
-	devices: () => request<{ items: Device[] }>('/api/devices'),
+	movies: (fresh = false) => request<{ items: Movie[] }>('/api/movies', { fresh }),
+	games: (fresh = false) => request<{ items: Game[] }>('/api/games', { fresh }),
+	friends: (fresh = false) => request<{ groups: FriendGroup[] }>('/api/friends', { fresh }),
+	travel: (fresh = false) => request<{ years: TravelYearGroup[]; routes: TravelRoute[] }>('/api/travel', { fresh }),
+	page: (slug: string, fresh = false) => request<PageContent>(`/api/pages/${encodeURIComponent(slug)}`, { fresh }),
+	settings: (fresh = false) => request<{ site: SiteConfig; socials: SocialLink[] }>('/api/settings', { fresh }),
+	devices: (fresh = false) => request<{ items: Device[] }>('/api/devices', { fresh }),
 
 	// Admin Auth (Password + Cap + TOTP + Passkeys)
 	authMethods: () => request<{ totp_enabled: boolean; passkey_enabled: boolean }>('/api/admin/auth-methods'),

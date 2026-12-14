@@ -207,9 +207,16 @@ func (rr *responseRecorder) Write(b []byte) (int, error) { return rr.buf.Write(b
 
 func (s *Server) cached(ttl time.Duration, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Has("_t") || strings.Contains(r.Header.Get("Cache-Control"), "no-cache") {
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("X-Cache", "BYPASS")
+			next(w, r)
+			return
+		}
+
 		key := r.URL.RequestURI()
 		sec := int(ttl.Seconds())
-		cc := fmt.Sprintf("public, max-age=%d, s-maxage=%d, stale-while-revalidate=300", min(sec, 30), sec)
+		cc := fmt.Sprintf("public, max-age=0, s-maxage=%d, stale-while-revalidate=300", sec)
 
 		if entry, ok := s.cache.Get(key); ok {
 			if entry.ContentType != "" {

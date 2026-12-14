@@ -22,13 +22,23 @@ export function HomePage() {
 	}, []);
 
 	useEffect(() => {
+		let cancelled = false;
 		setLoading(true);
 		setError('');
 		api
 			.posts({ page, limit: siteConfig.posts_per_page || 10 })
-			.then(setList)
-			.catch((e) => setError(e.message || '加载失败'))
-			.finally(() => setLoading(false));
+			.then((res) => {
+				if (!cancelled) setList(res);
+			})
+			.catch((e) => {
+				if (!cancelled) setError(e.message || '加载失败');
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, [page, siteConfig.posts_per_page]);
 
 	const handlePage = (nextPage: number) => {

@@ -21,12 +21,22 @@ export function CategoriesPage() {
 			setLoading(false);
 			return;
 		}
+		let cancelled = false;
 		setLoading(true);
 		api
 			.posts({ category: active, limit: 100 })
-			.then((res) => setPosts(res.items || []))
-			.catch(() => setPosts([]))
-			.finally(() => setLoading(false));
+			.then((res) => {
+				if (!cancelled) setPosts(res.items || []);
+			})
+			.catch(() => {
+				if (!cancelled) setPosts([]);
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, [active]);
 
 	return (
@@ -90,12 +100,22 @@ export function TagsPage() {
 			setLoading(false);
 			return;
 		}
+		let cancelled = false;
 		setLoading(true);
 		api
 			.posts({ tag: active, limit: 100 })
-			.then((res) => setPosts(res.items || []))
-			.catch(() => setPosts([]))
-			.finally(() => setLoading(false));
+			.then((res) => {
+				if (!cancelled) setPosts(res.items || []);
+			})
+			.catch(() => {
+				if (!cancelled) setPosts([]);
+			})
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, [active]);
 
 	return (

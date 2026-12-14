@@ -202,6 +202,7 @@ export function AdminPage() {
 	});
 
 	const loadedRef = useRef<Set<string>>(new Set());
+	const loadSeqRef = useRef(0);
 	const [sectionLoading, setSectionLoading] = useState(false);
 	const [counts, setCounts] = useState<{
 		posts?: number;
@@ -238,47 +239,72 @@ export function AdminPage() {
 			.finally(() => setChecking(false));
 	}, [siteConfig.name]);
 
-	const loadSection = useCallback(async (sec: Section, force = false) => {
-		const cacheKey = sec === 'overview' || sec === 'posts' ? 'posts' : sec === 'settings' || sec === 'socials' ? 'settings' : sec;
-		if (!force && loadedRef.current.has(cacheKey)) return;
+	const loadSection = useCallback(async (sec: Section) => {
+		const seq = ++loadSeqRef.current;
+		const cacheKey = sec === 'settings' || sec === 'socials' ? 'settings' : sec;
 
 		setSectionLoading(true);
 		try {
-			if (sec === 'overview' || sec === 'posts') {
-				const [ov, ps] = await Promise.all([
-					api.overview().catch(() => null),
-					api.adminPosts().catch(() => ({ items: [] })),
-				]);
-				if (ov) setOverview(ov);
+			if (sec === 'overview') {
+				const [ov, ps] = await Promise.all([api.overview(true), api.adminPosts()]);
+				if (loadSeqRef.current !== seq) return;
+				setOverview(ov);
 				setPosts(ps.items || []);
+				loadedRef.current.add('overview');
+				loadedRef.current.add('posts');
+			} else if (sec === 'posts') {
+				const ps = await api.adminPosts();
+				if (loadSeqRef.current !== seq) return;
+				setPosts(ps.items || []);
+				loadedRef.current.add('posts');
 			} else if (sec === 'media') {
 				const md = await api.adminListMedia();
+				if (loadSeqRef.current !== seq) return;
 				setR2Configured(Boolean(md.configured));
 				setMediaItems(md.items || []);
+				loadedRef.current.add('media');
 			} else if (sec === 'movies') {
-				const mv = await api.movies();
+				const mv = await api.movies(true);
+				if (loadSeqRef.current !== seq) return;
 				setMovies(mv.items || []);
+				loadedRef.current.add('movies');
 			} else if (sec === 'games') {
-				const gm = await api.games();
+				const gm = await api.games(true);
+				if (loadSeqRef.current !== seq) return;
 				setGames(gm.items || []);
+				loadedRef.current.add('games');
 			} else if (sec === 'travel') {
-				const tr = await api.travel();
+				const tr = await api.travel(true);
+				if (loadSeqRef.current !== seq) return;
 				setRoutes(tr.routes || []);
+				loadedRef.current.add('travel');
 			} else if (sec === 'friends') {
-				const fr = await api.friends();
+				const fr = await api.friends(true);
+				if (loadSeqRef.current !== seq) return;
 				const groups = fr.groups || [];
 				setFriendGroups(groups);
 				if (groups.length > 0) {
 					setFriendForm((f) => (f.group_id ? f : { ...f, group_id: groups[0].id }));
 				}
+				loadedRef.current.add('friends');
 			} else if (sec === 'about') {
-				const ab = await api.page('about').catch(() => ({ slug: 'about', title: '关于', description: '', content: '' }));
+				const ab = await api.page('about', true).catch(() => ({
+					slug: 'about',
+					title: '关于',
+					description: '',
+					content: '',
+				}));
+				if (loadSeqRef.current !== seq) return;
 				setAboutForm({ title: ab.title, description: ab.description, content: ab.content });
+				loadedRef.current.add('about');
 			} else if (sec === 'devices') {
-				const dv = await api.devices();
+				const dv = await api.devices(true);
+				if (loadSeqRef.current !== seq) return;
 				setDevices(dv.items || []);
+				loadedRef.current.add('devices');
 			} else if (sec === 'settings' || sec === 'socials') {
 				const all = await api.adminAllSettings();
+				if (loadSeqRef.current !== seq) return;
 				if (all.site) setSiteForm(all.site);
 				if (Array.isArray(all.socials)) setSocialsForm(all.socials);
 				if (all.auth) {
@@ -289,19 +315,25 @@ export function AdminPage() {
 				setPasskeys(all.passkeys || []);
 				setPasskeyAvailable((all.passkeys || []).length > 0);
 				if (all.cap) setCapForm(all.cap);
+				loadedRef.current.add(cacheKey);
 				// Also ensure posts are loaded if user clicks Kestrel sync on settings page
 				if (!loadedRef.current.has('posts')) {
-					api.adminPosts().then((ps) => {
-						setPosts(ps.items || []);
-						loadedRef.current.add('posts');
-					}).catch(() => {});
+					api.adminPosts()
+						.then((ps) => {
+							setPosts(ps.items || []);
+							loadedRef.current.add('posts');
+						})
+						.catch(() => {});
 				}
 			}
-			loadedRef.current.add(cacheKey);
 		} catch (e: any) {
-			notify(`加载数据失败: ${e.message}`);
+			if (loadSeqRef.current === seq) {
+				notify(`加载数据失败: ${e.message}`);
+			}
 		} finally {
-			setSectionLoading(false);
+			if (loadSeqRef.current === seq) {
+				setSectionLoading(false);
+			}
 		}
 	}, []);
 
@@ -331,10 +363,11 @@ export function AdminPage() {
 		}
 		const id = Number(postSub);
 		if (Number.isInteger(id) && id > 0) {
-			if (editingPost && editingPost.id === id) return;
+			let cancelled = false;
 			api
 				.adminGetPost(id)
 				.then((p) => {
+					if (cancelled) return;
 					setEditingPost({
 						id: p.id,
 						title: p.title,
@@ -353,9 +386,13 @@ export function AdminPage() {
 					});
 				})
 				.catch((e: any) => {
+					if (cancelled) return;
 					notify(`读取文章失败: ${e.message}`);
 					navigate('/admin/posts', { replace: true });
 				});
+			return () => {
+				cancelled = true;
+			};
 		}
 	}, [authed, section, postSub]);
 
@@ -374,7 +411,7 @@ export function AdminPage() {
 	};
 
 	const refreshAll = async () => {
-		await loadSection(section, true);
+		await loadSection(section);
 		api.adminCounts().then(setCounts).catch(() => {});
 	};
 
@@ -1328,7 +1365,11 @@ export function AdminPage() {
 
 							{filteredMedia.length === 0 ? (
 								<p className="empty">
-									{r2Configured ? '当前筛选下暂无文件' : '配置 R2 环境变量后即可在此管理文件'}
+									{sectionLoading && !loadedRef.current.has('media')
+										? '正在加载媒体库…'
+										: r2Configured
+											? '当前筛选下暂无文件'
+											: '配置 R2 环境变量后即可在此管理文件'}
 								</p>
 							) : (
 								<>
@@ -2654,7 +2695,7 @@ export function AdminPage() {
 										onClick={async () => {
 											try {
 												await api.adminSaveSocials(socialsForm);
-												await refreshSite();
+												await refreshSite(true);
 												notify('联系方式已保存并即时生效');
 											} catch (e: any) {
 												notify(`保存失败: ${e.message}`);
@@ -2798,7 +2839,7 @@ export function AdminPage() {
 										onClick={async () => {
 											try {
 												await api.adminSaveSiteConfig(siteForm);
-												await refreshSite();
+												await refreshSite(true);
 												notify('站点配置已保存并生效');
 											} catch (e: any) {
 												notify(`保存失败: ${e.message}`);
