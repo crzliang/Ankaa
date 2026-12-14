@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:api": "cd cloud-functions && PORT=${API_PORT:-9090} go run .",
+    "dev:api": "PORT=${API_PORT:-9090} go run ./cloud-functions",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "import:aster": "node scripts/import-aster.mjs"

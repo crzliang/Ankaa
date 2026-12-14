@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/go-chi/chi/v5"
+
 	"ankaa-functions/internal/config"
 	"ankaa-functions/internal/server"
 )
@@ -38,17 +40,22 @@ func loadDotEnv(paths ...string) {
 }
 
 func main() {
-	// Load local .env for local development (no-op in EdgeOne Cloud Functions production)
 	loadDotEnv(".env", "../.env")
 
 	cfg := config.Load()
-	port := strings.TrimSpace(os.Getenv("PORT"))
-	if port == "" {
-		port = "9000"
+	r := chi.NewRouter()
+	r.Mount("/", server.NewHandler(cfg))
+
+	if port := strings.TrimSpace(os.Getenv("PORT")); port != "" {
+		log.Printf("Ankaa Go API listening on :%s (pg_configured=%v)", port, cfg.PGDataAPIURL != "" && cfg.PGSecretKey != "")
+		if err := http.ListenAndServe(":"+port, r); err != nil {
+			log.Fatal(err)
+		}
+		return
 	}
 
-	log.Printf("Ankaa Go Cloud Function listening on :%s (pg_configured=%v)", port, cfg.PGDataAPIURL != "" && cfg.PGSecretKey != "")
-	if err := http.ListenAndServe(":"+port, server.NewHandler(cfg)); err != nil {
+	log.Printf("Ankaa Go Cloud Function listening on :9000 (pg_configured=%v)", cfg.PGDataAPIURL != "" && cfg.PGSecretKey != "")
+	if err := http.ListenAndServe(":9000", r); err != nil {
 		log.Fatal(err)
 	}
 }

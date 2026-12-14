@@ -55,7 +55,7 @@ func (c *Client) PublicURLFor(key string) string {
 	if c.PublicURL != "" {
 		return c.PublicURL + "/" + clean
 	}
-	return "/media/" + clean
+	return "/api/media/" + clean
 }
 
 // Get fetches an object from R2 using S3v4 signing and returns the raw HTTP response.
