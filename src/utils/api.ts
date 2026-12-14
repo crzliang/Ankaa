@@ -233,7 +233,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 		try {
 			data = JSON.parse(text);
 		} catch {
-			data = text;
+			if (res.ok) {
+				throw new Error(`接口 ${path} 未返回 JSON 数据`);
+			}
+			data = { error: text.slice(0, 120) };
 		}
 	}
 	if (!res.ok) {
