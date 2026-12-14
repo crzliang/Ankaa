@@ -623,7 +623,7 @@ export function AdminPage() {
 										disabled={passkeyBusy}
 										onClick={handlePasskeyLogin}
 									>
-										{passkeyBusy ? '正在唤起通行密钥…' : '🔑 使用通行密钥 (Passkey) 登录'}
+										{passkeyBusy ? '等待验证…' : '通行密钥登录'}
 									</button>
 								</div>
 							)}
@@ -668,7 +668,16 @@ export function AdminPage() {
 						title={theme === 'dark' ? '浅色模式' : '深色模式'}
 						aria-label="切换主题"
 					>
-						{theme === 'dark' ? '☀' : '☾'}
+						{theme === 'dark' ? (
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
+								<circle cx="12" cy="12" r="4" />
+								<path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" strokeLinecap="round" />
+							</svg>
+						) : (
+							<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.7">
+								<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" strokeLinecap="round" strokeLinejoin="round" />
+							</svg>
+						)}
 					</button>
 					<button type="button" className="adm-act-btn" style={{ padding: '0.35rem 0.65rem' }} onClick={handleLogout}>
 						退出
