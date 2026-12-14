@@ -1,0 +1,433 @@
+import { compressImageToWebP } from './image';
+
+export interface Post {
+	id: number;
+	title: string;
+	permalink: string;
+	description: string;
+	content?: string;
+	category: string;
+	tags: string[];
+	published_at: string;
+	updated_at?: string;
+	draft: boolean;
+	pin: number;
+	ai: boolean;
+	ai_note: string;
+	encrypted?: boolean;
+	views: number;
+}
+
+export interface PostNeighbor {
+	title: string;
+	permalink: string;
+}
+
+export interface PostDetailResponse {
+	post: Post;
+	prev: PostNeighbor | null;
+	next: PostNeighbor | null;
+}
+
+export interface PostListResponse {
+	items: Post[];
+	page: number;
+	limit: number;
+	total: number;
+	total_pages: number;
+}
+
+export interface TaxonomyItem {
+	name: string;
+	count: number;
+}
+
+export interface Overview {
+	posts: number;
+	categories: number;
+	tags: number;
+	latest_date: string;
+	site_pv: number;
+	site_uv: number;
+}
+
+export interface ViewStats {
+	site_pv: number;
+	site_uv: number;
+	page_pv: number;
+	page_uv: number;
+}
+
+export interface Movie {
+	id: number;
+	slug: string;
+	title: string;
+	original_title: string;
+	year: number;
+	watched_date: string | null;
+	rating: number;
+	rating_source: string;
+	poster: string;
+	genres: string[];
+	country: string;
+	director: string;
+	status: 'watched' | 'rewatched' | 'watchlist';
+	tags: string[];
+	review: string;
+	draft: boolean;
+}
+
+export interface Game {
+	id: number;
+	title: string;
+	appid: number;
+	hours: number;
+	cover: string;
+	sort_order: number;
+}
+
+export interface Friend {
+	id: number;
+	group_id: number;
+	nickname: string;
+	url: string;
+	avatar: string;
+	description: string;
+	sort_order: number;
+}
+
+export interface FriendGroup {
+	id: number;
+	name: string;
+	description: string;
+	sort_order: number;
+	links: Friend[];
+}
+
+export type TravelMode = 'crh' | 'train' | 'flight' | 'car' | 'motorcycle';
+
+export interface TravelRoute {
+	id: number;
+	year: number;
+	mode: TravelMode;
+	from_city: string;
+	to_city: string;
+	dates: string[];
+	note: string;
+	curve: number;
+}
+
+export interface TravelYearGroup {
+	year: number;
+	segments: TravelRoute[];
+}
+
+export interface PageContent {
+	slug: string;
+	title: string;
+	description: string;
+	content: string;
+	updated_at?: string;
+}
+
+export interface MediaObject {
+	key: string;
+	url: string;
+	size: number;
+	last_modified: string;
+}
+
+export interface UploadResult {
+	key: string;
+	url: string;
+	size: number;
+	content_type: string;
+	filename: string;
+}
+
+export interface SiteConfig {
+	name: string;
+	tagline: string;
+	description: string;
+	author: string;
+	email: string;
+	site_url: string;
+	posts_per_page: number;
+	license_name: string;
+	license_url: string;
+	footer_extra_name: string;
+	footer_extra_url: string;
+}
+
+export interface SocialLink {
+	id: string;
+	label: string;
+	href: string;
+}
+
+export interface Device {
+	id: number;
+	title: string;
+	note: string;
+	ansi: string;
+	sort_order: number;
+}
+
+export interface AdminAuthConfig {
+	username: string;
+	effective_username: string;
+	has_custom_password: boolean;
+}
+
+export interface PasskeyItem {
+	id: string;
+	name: string;
+	alg: number;
+	created_at: string;
+	last_used_at?: string;
+}
+
+export interface CapConfig {
+	count: number;
+	salt_size: number;
+	difficulty: number;
+}
+
+export interface AdminLoginResponse {
+	token?: string;
+	username?: string;
+	requires_totp?: boolean;
+	pending_token?: string;
+}
+
+const TOKEN_KEY = 'ankaa-admin-token';
+
+export function getAdminToken(): string | null {
+	try {
+		return localStorage.getItem(TOKEN_KEY);
+	} catch {
+		return null;
+	}
+}
+
+export function setAdminToken(token: string | null) {
+	try {
+		if (token) localStorage.setItem(TOKEN_KEY, token);
+		else localStorage.removeItem(TOKEN_KEY);
+	} catch {}
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+	const headers = new Headers(init?.headers);
+	if (!headers.has('Content-Type') && init?.body) {
+		headers.set('Content-Type', 'application/json');
+	}
+	const token = getAdminToken();
+	if (token && path.startsWith('/api/admin')) {
+		headers.set('Authorization', `Bearer ${token}`);
+	}
+	const res = await fetch(path, { ...init, headers });
+	const text = await res.text();
+	let data: any = null;
+	if (text) {
+		try {
+			data = JSON.parse(text);
+		} catch {
+			data = text;
+		}
+	}
+	if (!res.ok) {
+		throw new Error(data?.error || `请求失败 (${res.status})`);
+	}
+	return data as T;
+}
+
+export const api = {
+	overview: () => request<Overview>('/api/overview'),
+	posts: (params?: { page?: number; limit?: number; category?: string; tag?: string }) => {
+		const sp = new URLSearchParams();
+		if (params?.page) sp.set('page', String(params.page));
+		if (params?.limit) sp.set('limit', String(params.limit));
+		if (params?.category) sp.set('category', params.category);
+		if (params?.tag) sp.set('tag', params.tag);
+		const qs = sp.toString();
+		return request<PostListResponse>(`/api/posts${qs ? `?${qs}` : ''}`);
+	},
+	postByPermalink: (permalink: string) =>
+		request<PostDetailResponse>(`/api/posts/by-permalink?permalink=${encodeURIComponent(permalink)}`),
+	unlockPost: (permalink: string, password: string) =>
+		request<{ content: string }>('/api/posts/unlock', {
+			method: 'POST',
+			body: JSON.stringify({ permalink, password }),
+		}),
+	timeline: () => request<{ items: Post[] }>('/api/posts/timeline'),
+	categories: () => request<{ items: TaxonomyItem[] }>('/api/categories'),
+	tags: () => request<{ items: TaxonomyItem[] }>('/api/tags'),
+	search: (q: string) => request<{ items: Post[]; query: string }>(`/api/search?q=${encodeURIComponent(q)}`),
+	recordView: (path: string) =>
+		request<ViewStats>('/api/views', {
+			method: 'POST',
+			body: JSON.stringify({ path }),
+		}),
+	getViews: (path?: string) =>
+		request<ViewStats>(`/api/views${path ? `?path=${encodeURIComponent(path)}` : ''}`),
+	movies: () => request<{ items: Movie[] }>('/api/movies'),
+	games: () => request<{ items: Game[] }>('/api/games'),
+	friends: () => request<{ groups: FriendGroup[] }>('/api/friends'),
+	travel: () => request<{ years: TravelYearGroup[]; routes: TravelRoute[] }>('/api/travel'),
+	page: (slug: string) => request<PageContent>(`/api/pages/${encodeURIComponent(slug)}`),
+	settings: () => request<{ site: SiteConfig; socials: SocialLink[] }>('/api/settings'),
+	devices: () => request<{ items: Device[] }>('/api/devices'),
+
+	// Admin Auth (Password + Cap + TOTP + Passkeys)
+	authMethods: () => request<{ totp_enabled: boolean; passkey_enabled: boolean }>('/api/admin/auth-methods'),
+	adminLogin: (username: string, password: string, cap_token: string) =>
+		request<AdminLoginResponse>('/api/admin/login', {
+			method: 'POST',
+			body: JSON.stringify({ username, password, cap_token }),
+		}),
+	adminLoginTOTP: (pending_token: string, code: string) =>
+		request<{ token: string; username: string }>('/api/admin/login/totp', {
+			method: 'POST',
+			body: JSON.stringify({ pending_token, code }),
+		}),
+	passkeyLoginOptions: () =>
+		request<{ enabled: boolean; challenge_token: string; publicKey: any }>('/api/admin/passkeys/login/options', {
+			method: 'POST',
+		}),
+	passkeyLoginVerify: (payload: {
+		challenge_token: string;
+		id: string;
+		clientDataJSON: string;
+		authenticatorData: string;
+		signature: string;
+	}) =>
+		request<{ token: string; username: string }>('/api/admin/passkeys/login/verify', {
+			method: 'POST',
+			body: JSON.stringify(payload),
+		}),
+	adminGetTOTP: () => request<{ enabled: boolean }>('/api/admin/auth/totp'),
+	adminSetupTOTP: () => request<{ secret: string; otpauth_url: string }>('/api/admin/auth/totp/setup', { method: 'POST' }),
+	adminEnableTOTP: (secret: string, code: string) =>
+		request<{ enabled: boolean }>('/api/admin/auth/totp/enable', {
+			method: 'POST',
+			body: JSON.stringify({ secret, code }),
+		}),
+	adminDisableTOTP: () => request<{ enabled: boolean }>('/api/admin/auth/totp/disable', { method: 'POST' }),
+	adminListPasskeys: () => request<{ items: PasskeyItem[] }>('/api/admin/passkeys'),
+	adminPasskeyRegisterOptions: () =>
+		request<{ challenge_token: string; publicKey: any }>('/api/admin/passkeys/register/options', {
+			method: 'POST',
+		}),
+	adminPasskeyRegisterVerify: (payload: {
+		challenge_token: string;
+		name: string;
+		id: string;
+		clientDataJSON: string;
+		publicKey: string;
+		alg: number;
+	}) =>
+		request<PasskeyItem>('/api/admin/passkeys/register/verify', {
+			method: 'POST',
+			body: JSON.stringify(payload),
+		}),
+	adminDeletePasskey: (id: string) =>
+		request<{ deleted: boolean }>(`/api/admin/passkeys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+	adminMe: () => request<{ authenticated: boolean; username: string }>('/api/admin/me'),
+	adminPosts: () => request<{ items: Post[] }>('/api/admin/posts'),
+	adminGetPost: (id: number) => request<Post>(`/api/admin/posts/${id}`),
+	adminCreatePost: (payload: any) =>
+		request<Post>('/api/admin/posts', { method: 'POST', body: JSON.stringify(payload) }),
+	adminUpdatePost: (id: number, payload: any) =>
+		request<Post>(`/api/admin/posts/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+	adminDeletePost: (id: number) =>
+		request<{ deleted: boolean }>(`/api/admin/posts/${id}`, { method: 'DELETE' }),
+
+	adminCreateMovie: (payload: any) =>
+		request<Movie>('/api/admin/movies', { method: 'POST', body: JSON.stringify(payload) }),
+	adminUpdateMovie: (id: number, payload: any) =>
+		request<Movie>(`/api/admin/movies/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+	adminDeleteMovie: (id: number) =>
+		request<{ deleted: boolean }>(`/api/admin/movies/${id}`, { method: 'DELETE' }),
+
+	adminCreateGame: (payload: any) =>
+		request<Game>('/api/admin/games', { method: 'POST', body: JSON.stringify(payload) }),
+	adminUpdateGame: (id: number, payload: any) =>
+		request<Game>(`/api/admin/games/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+	adminDeleteGame: (id: number) =>
+		request<{ deleted: boolean }>(`/api/admin/games/${id}`, { method: 'DELETE' }),
+
+	adminCreateFriendGroup: (payload: any) =>
+		request<FriendGroup>('/api/admin/friend-groups', { method: 'POST', body: JSON.stringify(payload) }),
+	adminUpdateFriendGroup: (id: number, payload: any) =>
+		request<FriendGroup>(`/api/admin/friend-groups/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+	adminDeleteFriendGroup: (id: number) =>
+		request<{ deleted: boolean }>(`/api/admin/friend-groups/${id}`, { method: 'DELETE' }),
+	adminCreateFriend: (payload: any) =>
+		request<Friend>('/api/admin/friends', { method: 'POST', body: JSON.stringify(payload) }),
+	adminUpdateFriend: (id: number, payload: any) =>
+		request<Friend>(`/api/admin/friends/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+	adminDeleteFriend: (id: number) =>
+		request<{ deleted: boolean }>(`/api/admin/friends/${id}`, { method: 'DELETE' }),
+
+	adminCreateTravel: (payload: any) =>
+		request<TravelRoute>('/api/admin/travel', { method: 'POST', body: JSON.stringify(payload) }),
+	adminUpdateTravel: (id: number, payload: any) =>
+		request<TravelRoute>(`/api/admin/travel/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+	adminDeleteTravel: (id: number) =>
+		request<{ deleted: boolean }>(`/api/admin/travel/${id}`, { method: 'DELETE' }),
+
+	adminSavePage: (slug: string, payload: { title: string; description: string; content: string }) =>
+		request<PageContent>(`/api/admin/pages/${encodeURIComponent(slug)}`, {
+			method: 'PUT',
+			body: JSON.stringify(payload),
+		}),
+
+	adminUpload: async (file: File, folder = 'posts'): Promise<UploadResult> => {
+		const prepared = await compressImageToWebP(file);
+		const fd = new FormData();
+		fd.append('file', prepared);
+		fd.append('folder', folder);
+		const headers = new Headers();
+		const token = getAdminToken();
+		if (token) headers.set('Authorization', `Bearer ${token}`);
+		const res = await fetch('/api/admin/upload', { method: 'POST', headers, body: fd });
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(data?.error || `上传失败 (${res.status})`);
+		return data as UploadResult;
+	},
+	adminListMedia: (prefix = '') =>
+		request<{ configured: boolean; items: MediaObject[] }>(
+			`/api/admin/media${prefix ? `?prefix=${encodeURIComponent(prefix)}` : ''}`,
+		),
+	adminDeleteMedia: (key: string) =>
+		request<{ deleted: boolean }>(`/api/admin/media?key=${encodeURIComponent(key)}`, {
+			method: 'DELETE',
+		}),
+
+	adminSaveSiteConfig: (payload: SiteConfig) =>
+		request<SiteConfig>('/api/admin/settings/site', { method: 'PUT', body: JSON.stringify(payload) }),
+	adminSaveSocials: (socials: SocialLink[]) =>
+		request<{ socials: SocialLink[] }>('/api/admin/settings/socials', {
+			method: 'PUT',
+			body: JSON.stringify({ socials }),
+		}),
+	adminGetAuthConfig: () => request<AdminAuthConfig>('/api/admin/settings/auth'),
+	adminSaveAuthConfig: (payload: { username: string; password: string }) =>
+		request<AdminAuthConfig>('/api/admin/settings/auth', {
+			method: 'PUT',
+			body: JSON.stringify(payload),
+		}),
+	adminGetCapConfig: () => request<CapConfig>('/api/admin/settings/cap'),
+	adminSaveCapConfig: (payload: CapConfig) =>
+		request<CapConfig>('/api/admin/settings/cap', {
+			method: 'PUT',
+			body: JSON.stringify(payload),
+		}),
+	adminCreateDevice: (payload: Omit<Device, 'id'>) =>
+		request<Device>('/api/admin/devices', { method: 'POST', body: JSON.stringify(payload) }),
+	adminUpdateDevice: (id: number, payload: Omit<Device, 'id'>) =>
+		request<Device>(`/api/admin/devices/${id}`, { method: 'PUT', body: JSON.stringify(payload) }),
+	adminDeleteDevice: (id: number) =>
+		request<{ deleted: boolean }>(`/api/admin/devices/${id}`, { method: 'DELETE' }),
+};

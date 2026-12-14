@@ -1,0 +1,21 @@
+\x1b[1;32m➜\x1b[0m  \x1b[1;36m~\x1b[0m fastfetch
+\x1b[0m\x1b[1m\x1b[37m\x1b[37m         .://:`              `://:.\x1b[0m             \x1b[1m\x1b[38;5;202mroot\x1b[0m@\x1b[1m\x1b[38;5;202mpve\x1b[0m
+\x1b[1m\x1b[37m       `hMMMMMMd/          /dMMMMMMh`\x1b[0m           --------
+\x1b[1m\x1b[37m        `sMMMMMMMd:      :mMMMMMMMs`\x1b[0m            \x1b[1m\x1b[38;5;202mOS\x1b[0m: \x1b[0mProxmox VE 9.1.4 x86_64
+\x1b[1m\x1b[37m\x1b[38;5;202m`-/+oo+/:\x1b[37m`.yMMMMMMMh-  -hMMMMMMMy.`\x1b[38;5;202m:/+oo+/-`\x1b[0m    \x1b[1m\x1b[38;5;202mHost\x1b[0m: \x1b[0mMS-7B89 (1.0)
+\x1b[1m\x1b[38;5;202m`:oooooooo/\x1b[37m`-hMMMMMMMyyMMMMMMMh-`\x1b[38;5;202m/oooooooo:`\x1b[0m    \x1b[1m\x1b[38;5;202mKernel\x1b[0m: \x1b[0mLinux 7.0.14-5-pve
+\x1b[1m\x1b[38;5;202m  `/oooooooo:\x1b[37m`:mMMMMMMMMMMMMm:`\x1b[38;5;202m:oooooooo/`\x1b[0m      \x1b[1m\x1b[38;5;202mUptime\x1b[0m: \x1b[0m22 days, 13 mins
+\x1b[1m\x1b[38;5;202m    ./ooooooo+-\x1b[37m +NMMMMMMMMN+ \x1b[38;5;202m-+ooooooo/.\x1b[0m        \x1b[1m\x1b[38;5;202mPackages\x1b[0m: \x1b[0m1004 (dpkg)
+\x1b[1m\x1b[38;5;202m      .+ooooooo+-\x1b[37m`oNMMMMNo`\x1b[38;5;202m-+ooooooo+.\x1b[0m          \x1b[1m\x1b[38;5;202mShell\x1b[0m: \x1b[0mzsh 5.9
+\x1b[1m\x1b[38;5;202m        -+ooooooo/.\x1b[37m`sMMs`\x1b[38;5;202m./ooooooo+-\x1b[0m            \x1b[1m\x1b[38;5;202mTerminal\x1b[0m: \x1b[0magent
+\x1b[1m\x1b[38;5;202m          :oooooooo/\x1b[37m`..`\x1b[38;5;202m/oooooooo:\x1b[0m              \x1b[1m\x1b[38;5;202mCPU\x1b[0m: \x1b[0mAMD Ryzen 7 2700 (16) @ 3.20 GHz
+\x1b[1m\x1b[38;5;202m          :oooooooo/`\x1b[37m..\x1b[38;5;202m`/oooooooo:\x1b[0m              \x1b[1m\x1b[38;5;202mGPU\x1b[0m: \x1b[0mNVIDIA GeForce GTX 1070 Ti [Discrete]
+\x1b[1m\x1b[38;5;202m        -+ooooooo/.`\x1b[37msMMs\x1b[38;5;202m`./ooooooo+-\x1b[0m            \x1b[1m\x1b[38;5;202mMemory\x1b[0m: \x1b[0m23.14 GiB / 31.27 GiB (\x1b[93m74%\x1b[0m)
+\x1b[1m\x1b[38;5;202m      .+ooooooo+-`\x1b[37moNMMMMNo\x1b[38;5;202m`-+ooooooo+.\x1b[0m          \x1b[1m\x1b[38;5;202mSwap\x1b[0m: \x1b[0m12.00 KiB / 8.00 GiB (\x1b[32m0%\x1b[0m)
+\x1b[1m\x1b[38;5;202m    ./ooooooo+-\x1b[37m +NMMMMMMMMN+ \x1b[38;5;202m-+ooooooo/.\x1b[0m        \x1b[1m\x1b[38;5;202mDisk (/)\x1b[0m: \x1b[0m44.09 GiB / 93.93 GiB (\x1b[32m47%\x1b[0m) - ext4
+\x1b[1m\x1b[38;5;202m  `/oooooooo:`\x1b[37m:mMMMMMMMMMMMMm:\x1b[38;5;202m`:oooooooo/`\x1b[0m      \x1b[1m\x1b[38;5;202mLocal IP (vmbr0)\x1b[0m: \x1b[0m192.168.xxx.xxx/24
+\x1b[1m\x1b[38;5;202m`:oooooooo/`\x1b[37m-hMMMMMMMyyMMMMMMMh-\x1b[38;5;202m`/oooooooo:`\x1b[0m    \x1b[1m\x1b[38;5;202mLocale\x1b[0m: \x1b[0mC.UTF-8
+\x1b[1m\x1b[38;5;202m`-/+oo+/:`\x1b[37m.yMMMMMMMh-  -hMMMMMMMy.\x1b[38;5;202m`:/+oo+/-`\x1b[0m
+\x1b[1m\x1b[38;5;202m\x1b[37m        `sMMMMMMMm:      :dMMMMMMMs`\x1b[0m
+\x1b[1m\x1b[37m       `hMMMMMMd/          /dMMMMMMh`\x1b[0m
+\x1b[1m\x1b[37m         `://:`              `://:`\x1b[0m

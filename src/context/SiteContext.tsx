@@ -1,0 +1,63 @@
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { site as defaultSite } from '../data/site';
+import { api, type SiteConfig, type SocialLink } from '../utils/api';
+
+const DEFAULT_CONFIG: SiteConfig = {
+	name: defaultSite.name,
+	tagline: defaultSite.tagline,
+	description: defaultSite.description,
+	author: defaultSite.author,
+	email: defaultSite.email,
+	site_url: 'https://blog.crzliang.cn',
+	posts_per_page: defaultSite.postsPerPage,
+	license_name: defaultSite.license.name,
+	license_url: defaultSite.license.url,
+	footer_extra_name: '十年之约',
+	footer_extra_url: 'https://www.foreverblog.cn/go.html',
+};
+
+const DEFAULT_SOCIALS: SocialLink[] = [];
+
+interface SiteContextValue {
+	siteConfig: SiteConfig;
+	socials: SocialLink[];
+	refreshSite: () => Promise<void>;
+}
+
+const SiteContext = createContext<SiteContextValue>({
+	siteConfig: DEFAULT_CONFIG,
+	socials: DEFAULT_SOCIALS,
+	refreshSite: async () => {},
+});
+
+export function SiteProvider({ children }: { children: React.ReactNode }) {
+	const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
+	const [socials, setSocials] = useState<SocialLink[]>(DEFAULT_SOCIALS);
+
+	const refreshSite = useCallback(async () => {
+		try {
+			const res = await api.settings();
+			if (res.site) setSiteConfig({ ...DEFAULT_CONFIG, ...res.site });
+			if (Array.isArray(res.socials)) setSocials(res.socials);
+		} catch {}
+	}, []);
+
+	useEffect(() => {
+		refreshSite();
+	}, [refreshSite]);
+
+	useEffect(() => {
+		const meta = document.querySelector('meta[name="description"]');
+		if (meta && siteConfig.description) {
+			meta.setAttribute('content', siteConfig.description);
+		}
+	}, [siteConfig.description]);
+
+	return (
+		<SiteContext.Provider value={{ siteConfig, socials, refreshSite }}>{children}</SiteContext.Provider>
+	);
+}
+
+export function useSite() {
+	return useContext(SiteContext);
+}

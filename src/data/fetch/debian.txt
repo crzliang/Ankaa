@@ -1,0 +1,27 @@
+\x1b[1;32m➜\x1b[0m  \x1b[1;36m~\x1b[0m fastfetch
+\x1b[0m\x1b[1m\x1b[31m        \x1b[31m_,met$$$$$gg.\x1b[0m          \x1b[1m\x1b[31mxxxx\x1b[0m@\x1b[1m\x1b[31mxxxx-debian\x1b[0m
+\x1b[1m\x1b[31m     ,g$$$$$$$$$$$$$$$P.\x1b[0m       ------------------
+\x1b[1m\x1b[31m   ,g$$P""       """Y$$.".\x1b[0m     \x1b[1m\x1b[31mOS\x1b[0m: \x1b[0mDebian GNU/Linux 13 (trixie) x86_64
+\x1b[1m\x1b[31m  ,$$P'              `$$$.\x1b[0m     \x1b[1m\x1b[31mHost\x1b[0m: \x1b[0mA34R
+\x1b[1m\x1b[31m',$$P       ,ggs.     `$$b:\x1b[0m    \x1b[1m\x1b[31mKernel\x1b[0m: \x1b[0mLinux 6.12.100+deb13-amd64
+\x1b[1m\x1b[31m`d$$'     ,$P"'   \x1b[31m.\x1b[31m    $$$\x1b[0m     \x1b[1m\x1b[31mUptime\x1b[0m: \x1b[0m6 days, 22 hours, 29 mins
+\x1b[1m\x1b[31m $$P      d$'     \x1b[31m,\x1b[31m    $$P\x1b[0m     \x1b[1m\x1b[31mPackages\x1b[0m: \x1b[0m3088 (dpkg)
+\x1b[1m\x1b[31m $$:      $$.   \x1b[31m-\x1b[31m    ,d$$'\x1b[0m     \x1b[1m\x1b[31mShell\x1b[0m: \x1b[0mzsh 5.9
+\x1b[1m\x1b[31m $$;      Y$b._   _,d$P'\x1b[0m       \x1b[1m\x1b[31mDisplay (BOE0A92)\x1b[0m: \x1b[0m2560x1600 @ 120 Hz in 14" [Built-in]
+\x1b[1m\x1b[31m Y$$.    \x1b[31m`.\x1b[31m`"Y$$$$P"'\x1b[0m          \x1b[1m\x1b[31mDE\x1b[0m: \x1b[0mKDE Plasma 6.3.6
+\x1b[1m\x1b[31m `$$b      \x1b[31m"-.__\x1b[0m               \x1b[1m\x1b[31mWM\x1b[0m: \x1b[0mKWin (X11)
+\x1b[1m\x1b[31m  \x1b[31m`Y$$b\x1b[0m                        \x1b[1m\x1b[31mWM Theme\x1b[0m: \x1b[0mBreeze
+\x1b[1m\x1b[31m   `Y$$.\x1b[0m                       \x1b[1m\x1b[31mTheme\x1b[0m: \x1b[0mBreeze (Light) [Qt], Breeze [GTK2/3]
+\x1b[1m\x1b[31m     `$$b.\x1b[0m                     \x1b[1m\x1b[31mIcons\x1b[0m: \x1b[0mBreeze [Qt], breeze [GTK2/3/4]
+\x1b[1m\x1b[31m       `Y$$b.\x1b[0m                  \x1b[1m\x1b[31mFont\x1b[0m: \x1b[0mNoto Sans (10pt) [Qt], Noto Sans (10pt) [GTK2/3/4]
+\x1b[1m\x1b[31m         `"Y$b._\x1b[0m               \x1b[1m\x1b[31mCursor\x1b[0m: \x1b[0mBreeze (24px)
+\x1b[1m\x1b[31m             `""""\x1b[0m             \x1b[1m\x1b[31mTerminal\x1b[0m: \x1b[0mMainThread
+                               \x1b[1m\x1b[31mCPU\x1b[0m: \x1b[0m11th Gen Intel(R) Core(TM) i7-11390H (8) @ 5.00 GHz
+                               \x1b[1m\x1b[31mGPU 1\x1b[0m: \x1b[0mNVIDIA GeForce MX450 [Discrete]
+                               \x1b[1m\x1b[31mGPU 2\x1b[0m: \x1b[0mIntel Iris Xe Graphics @ 1.40 GHz [Integrated]
+                               \x1b[1m\x1b[31mMemory\x1b[0m: \x1b[0m6.71 GiB / 15.41 GiB (\x1b[32m44%\x1b[0m)
+                               \x1b[1m\x1b[31mSwap\x1b[0m: \x1b[0m2.23 GiB / 15.78 GiB (\x1b[32m14%\x1b[0m)
+                               \x1b[1m\x1b[31mDisk (/)\x1b[0m: \x1b[0m33.03 GiB / 440.90 GiB (\x1b[32m7%\x1b[0m) - ext4
+                               \x1b[1m\x1b[31mLocal IP (enx00e04c156208)\x1b[0m: \x1b[0m192.168.xxx.xxx/24
+                               \x1b[1m\x1b[31mBattery (R14B03W)\x1b[0m: \x1b[0m\x1b[32m96%\x1b[0m [AC Connected]
+                               \x1b[1m\x1b[31mLocale\x1b[0m: \x1b[0men_US.UTF-8

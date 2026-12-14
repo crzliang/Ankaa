@@ -1,0 +1,102 @@
+/* Article print / Save as PDF */
+@media print {
+	:root,
+	[data-theme='light'],
+	[data-theme='dark'] {
+		--bg-0: #ffffff;
+		--bg-1: #ffffff;
+		--bg-2: #ffffff;
+		--ink: #111111;
+		--ink-soft: #333333;
+		--ink-faint: #6b6b6b;
+		--line: #dddddd;
+		--line-strong: #bbbbbb;
+		--accent: #d14836;
+		--accent-deep: #b23a2b;
+		--grid: transparent;
+		--shadow: none;
+		--shadow-md: none;
+		color-scheme: light;
+	}
+
+	html {
+		background: #fff !important;
+	}
+
+	body {
+		background: #fff !important;
+		color: #111 !important;
+		font-size: 11pt;
+		line-height: 1.55;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+	}
+
+	.header,
+	.footer,
+	.nav-toggle,
+	.back-to-top,
+	.toc-panel,
+	[data-print-article],
+	#image-lightbox,
+	.code-copy,
+	.code-block-header {
+		display: none !important;
+	}
+
+	.site,
+	.site-main,
+	.page,
+	.article {
+		display: block;
+		width: 100% !important;
+		max-width: none !important;
+		min-height: 0 !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		animation: none !important;
+	}
+
+	.page-header h1 {
+		font-size: 22pt;
+		letter-spacing: -0.02em;
+		color: #111 !important;
+	}
+
+	.article-body,
+	.article-body.has-toc {
+		display: block !important;
+		margin-top: 1.25rem !important;
+		padding-top: 0 !important;
+		border: 0 !important;
+		gap: 0 !important;
+	}
+
+	.article-body .content {
+		margin: 0 !important;
+		padding: 0 !important;
+		border: 0 !important;
+		max-width: none !important;
+	}
+
+	.prose pre,
+	.prose code,
+	.code-block {
+		break-inside: avoid;
+	}
+
+	.prose a[href]::after {
+		content: none;
+	}
+
+	.prose img {
+		max-width: 100% !important;
+		height: auto !important;
+		break-inside: avoid;
+	}
+
+	.meta-item,
+	.tax-item {
+		color: #555 !important;
+	}
+}

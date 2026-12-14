@@ -1,0 +1,29 @@
+\x1b[1;32m➜\x1b[0m  \x1b[1;36m~\x1b[0m fastfetch
+\x1b[0m\x1b[1m\x1b[32m                     ..'\x1b[0m          \x1b[1m\x1b[32mxxxx\x1b[0m@\x1b[1m\x1b[32mxxxxx-MacBook-Air\x1b[0m
+\x1b[1m\x1b[32m                 ,xNMM.\x1b[0m           ------------------------
+\x1b[1m\x1b[32m               .OMMMMo\x1b[0m            \x1b[1m\x1b[33mOS\x1b[0m: \x1b[0mmacOS Tahoe 26.5.2 (25F84) arm64
+\x1b[1m\x1b[32m               lMM"\x1b[0m               \x1b[1m\x1b[33mHost\x1b[0m: \x1b[0mMacBook Air (13-inch, M4, 2025)
+\x1b[1m\x1b[32m     .;loddo:.  .olloddol;.\x1b[0m       \x1b[1m\x1b[33mKernel\x1b[0m: \x1b[0mDarwin 25.5.0
+\x1b[1m\x1b[32m   cKMMMMMMMMMMNWMMMMMMMMMM0:\x1b[0m     \x1b[1m\x1b[33mUptime\x1b[0m: \x1b[0m7 days, 2 hours, 15 mins
+\x1b[1m\x1b[32m \x1b[33m.KMMMMMMMMMMMMMMMMMMMMMMMWd.\x1b[0m     \x1b[1m\x1b[33mPackages\x1b[0m: \x1b[0m128 (brew), 9 (brew-cask)
+\x1b[1m\x1b[33m XMMMMMMMMMMMMMMMMMMMMMMMX.\x1b[0m       \x1b[1m\x1b[33mShell\x1b[0m: \x1b[0mzsh 5.9
+\x1b[1m\x1b[33m\x1b[91m;MMMMMMMMMMMMMMMMMMMMMMMM:\x1b[0m        \x1b[1m\x1b[33mDisplay (Color LCD)\x1b[0m: \x1b[0m3420x2224 @ 2x in 14", 60 Hz [Built-in] *
+\x1b[1m\x1b[91m:MMMMMMMMMMMMMMMMMMMMMMMM:\x1b[0m        \x1b[1m\x1b[33mDisplay (S2716Q)\x1b[0m: \x1b[0m2560x1440 in 27", 60 Hz [External]
+\x1b[1m\x1b[91m\x1b[31m.MMMMMMMMMMMMMMMMMMMMMMMMX.\x1b[0m       \x1b[1m\x1b[33mWM\x1b[0m: \x1b[0mQuartz Compositor 1.600.0
+\x1b[1m\x1b[31m kMMMMMMMMMMMMMMMMMMMMMMMMWd.\x1b[0m     \x1b[1m\x1b[33mWM Theme\x1b[0m: \x1b[0mMulticolor (Light)
+\x1b[1m\x1b[31m \x1b[35m'XMMMMMMMMMMMMMMMMMMMMMMMMMMk\x1b[0m    \x1b[1m\x1b[33mTheme\x1b[0m: \x1b[0mLiquid Glass
+\x1b[1m\x1b[35m  'XMMMMMMMMMMMMMMMMMMMMMMMMK.\x1b[0m    \x1b[1m\x1b[33mFont\x1b[0m: \x1b[0m.AppleSystemUIFont [System], Helvetica [User]
+\x1b[1m\x1b[35m    \x1b[34mkMMMMMMMMMMMMMMMMMMMMMMd\x1b[0m      \x1b[1m\x1b[33mCursor\x1b[0m: \x1b[0mFill - Black, Outline - White (32px)
+\x1b[1m\x1b[34m     ;KMMMMMMMWXXWMMMMMMMk.\x1b[0m       \x1b[1m\x1b[33mTerminal\x1b[0m: \x1b[0mghostty 1.3.1
+\x1b[1m\x1b[34m       "cooc*"    "*coo'"\x1b[0m         \x1b[1m\x1b[33mTerminal Font\x1b[0m: \x1b[0mJetBrainsMono Nerd Font (13pt)
+                                  \x1b[1m\x1b[33mCPU\x1b[0m: \x1b[0mApple M4 (4+6) @ 4.46 GHz
+                                  \x1b[1m\x1b[33mGPU\x1b[0m: \x1b[0mApple M4 (10) @ 1.47 GHz [Integrated]
+                                  \x1b[1m\x1b[33mMemory\x1b[0m: \x1b[0m26.42 GiB / 32.00 GiB (\x1b[91m83%\x1b[0m)
+                                  \x1b[1m\x1b[33mSwap\x1b[0m: \x1b[0m3.70 GiB / 5.00 GiB (\x1b[93m74%\x1b[0m)
+                                  \x1b[1m\x1b[33mDisk (/)\x1b[0m: \x1b[0m407.66 GiB / 460.43 GiB (\x1b[91m89%\x1b[0m) - apfs [Read-only]
+                                  \x1b[1m\x1b[33mDisk (/Volumes/CleanerTool)\x1b[0m: \x1b[0m8.62 MiB / 46.55 MiB (\x1b[32m19%\x1b[0m) - hfs [External, Read-only]
+                                  \x1b[1m\x1b[33mDisk (/Volumes/QuarkCloudDrive)\x1b[0m: \x1b[0m9.63 MiB / 9.63 MiB (\x1b[91m100%\x1b[0m) - hfs [External, Read-only]
+                                  \x1b[1m\x1b[33mLocal IP (en8)\x1b[0m: \x1b[0m192.168.xxx.xxx/24
+                                  \x1b[1m\x1b[33mBattery (bq40z651)\x1b[0m: \x1b[0m\x1b[32m100%\x1b[0m [AC Connected]
+                                  \x1b[1m\x1b[33mPower Adapter\x1b[0m: \x1b[0m45W
+                                  \x1b[1m\x1b[33mLocale\x1b[0m: \x1b[0men_US.UTF-8

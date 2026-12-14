@@ -1,0 +1,24 @@
+~ $ fastfetch
+\x1b[0m\x1b[1m\x1b[32m         -o          o-\x1b[0m             \x1b[0m\x1b[1m\x1b[32mu0_a456\x1b[0m@\x1b[1m\x1b[32mlocalhost\x1b[0m
+\x1b[1m\x1b[32m          +hydNNNNdyh+\x1b[0m              -----------------
+\x1b[1m\x1b[32m        +mMMMMMMMMMMMMm+\x1b[0m            \x1b[0m\x1b[1m\x1b[32mOS\x1b[0m: \x1b[0mAndroid Baklava 16 aarch64
+\x1b[1m\x1b[32m      `dMM\x1b[37mm:\x1b[32mNMMMMMMN\x1b[37m:m\x1b[32mMMd`\x1b[0m          \x1b[0m\x1b[1m\x1b[32mHost\x1b[0m: \x1b[0mXiaomi 14 (23127PN0CC)
+\x1b[1m\x1b[32m      hMMMMMMMMMMMMMMMMMMh\x1b[0m          \x1b[0m\x1b[1m\x1b[32mKernel\x1b[0m: \x1b[0mLinux 6.1.138-android14-11-g0c3d559bcd85-ab14529422
+\x1b[1m\x1b[32m  ..  yyyyyyyyyyyyyyyyyyyy  ..\x1b[0m      \x1b[0m\x1b[1m\x1b[32mUptime\x1b[0m: \x1b[0m9 days, 18 hours, 58 mins
+\x1b[1m\x1b[32m.mMMm`MMMMMMMMMMMMMMMMMMMM`mMMm.\x1b[0m    \x1b[0m\x1b[1m\x1b[32mPackages\x1b[0m: \x1b[0m97 (dpkg)
+\x1b[1m\x1b[32m:MMMM-MMMMMMMMMMMMMMMMMMMM-MMMM:\x1b[0m    \x1b[0m\x1b[1m\x1b[32mShell\x1b[0m: \x1b[0mbash 5.2.26
+\x1b[1m\x1b[32m:MMMM-MMMMMMMMMMMMMMMMMMMM-MMMM:\x1b[0m    \x1b[0m\x1b[1m\x1b[32mDisplay (内置屏幕)\x1b[0m: \x1b[0m1200x2670 @ 3x in 6", 120 Hz [Built-in]
+\x1b[1m\x1b[32m:MMMM-MMMMMMMMMMMMMMMMMMMM-MMMM:\x1b[0m    \x1b[0m\x1b[1m\x1b[32mDesktop Environment\x1b[0m: \x1b[0mHyperOS 3.0.306.0.WNCCNXM
+\x1b[1m\x1b[32m:MMMM-MMMMMMMMMMMMMMMMMMMM-MMMM:\x1b[0m    \x1b[0m\x1b[1m\x1b[32mWindow Manager\x1b[0m: \x1b[0mWindowManager (SurfaceFlinger)
+\x1b[1m\x1b[32m-MMMM-MMMMMMMMMMMMMMMMMMMM-MMMM-\x1b[0m    \x1b[0m\x1b[1m\x1b[32mTerminal\x1b[0m: \x1b[0mTermux 0.118.0
+\x1b[1m\x1b[32m +yy+ MMMMMMMMMMMMMMMMMMMM +yy+\x1b[0m     \x1b[0m\x1b[1m\x1b[32mTerminal Font\x1b[0m: \x1b[0mmonospace
+\x1b[1m\x1b[32m      mMMMMMMMMMMMMMMMMMMm\x1b[0m          \x1b[0m\x1b[1m\x1b[32mCPU\x1b[0m: \x1b[0mQualcomm Snapdragon 8 Gen 3 [SM8650] (1+3+2+2) @ 3.30 GHz
+\x1b[1m\x1b[32m      `/++MMMMh++hMMMM++/`\x1b[0m          \x1b[0m\x1b[1m\x1b[32mGPU\x1b[0m: \x1b[0mQualcomm Adreno (TM) 750 [Integrated]
+\x1b[1m\x1b[32m          MMMMo  oMMMM\x1b[0m              \x1b[0m\x1b[1m\x1b[32mMemory\x1b[0m: \x1b[0m10.50 GiB / 14.81 GiB (\x1b[93m71%\x1b[0m)
+\x1b[1m\x1b[32m          MMMMo  oMMMM\x1b[0m              \x1b[0m\x1b[1m\x1b[32mSwap\x1b[0m: \x1b[0m6.59 GiB / 16.00 GiB (\x1b[32m41%\x1b[0m)
+\x1b[1m\x1b[32m          oNMm-  -mMNs\x1b[0m              \x1b[0m\x1b[1m\x1b[32mDisk (/)\x1b[0m: \x1b[0m854.26 MiB / 854.26 MiB (\x1b[91m100%\x1b[0m) - erofs [Read-only]
+                                    \x1b[0m\x1b[1m\x1b[32mDisk (/storage/emulated)\x1b[0m: \x1b[0m776.12 GiB / 942.73 GiB (\x1b[91m82%\x1b[0m) - fuse
+                                    \x1b[0m\x1b[1m\x1b[32mLocal IP (rmnet_data2)\x1b[0m: \x1b[0m10.xxx.xxx.xxx/32
+                                    \x1b[0m\x1b[1m\x1b[32mLocal IP (tun0)\x1b[0m: \x1b[0m10.xxx.xxx.xxx/30
+                                    \x1b[0m\x1b[1m\x1b[32mBattery\x1b[0m: \x1b[0m\x1b[32m84%\x1b[0m [Discharging]
+                                    \x1b[0m\x1b[1m\x1b[32mLocale\x1b[0m: \x1b[0men_US.UTF-8
