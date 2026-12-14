@@ -110,7 +110,7 @@ func (s *Server) handleAdminListMedia(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	prefix := strings.TrimSpace(r.URL.Query().Get("prefix"))
-	items, err := s.r2.List(r.Context(), prefix, 500)
+	items, err := s.r2.List(r.Context(), prefix, 1000)
 	if err != nil {
 		if errors.Is(err, r2.ErrNotConfigured) {
 			writeJSON(w, http.StatusOK, map[string]any{"configured": false, "items": []r2.ObjectInfo{}})
