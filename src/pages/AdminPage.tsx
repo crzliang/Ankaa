@@ -24,6 +24,7 @@ import { renderMarkdown } from '../utils/markdown';
 import { travelModes } from '../utils/travel';
 import { isWebAuthnSupported, loginWithPasskey, registerPasskey } from '../utils/webauthn';
 import { CapWidget } from '../components/CapWidget';
+import { Pagination } from '../components/Pagination';
 import { PostEditor, type PostFormState } from './admin/PostEditor';
 
 type Section =
@@ -119,6 +120,9 @@ export function AdminPage() {
 	const [r2Configured, setR2Configured] = useState(false);
 	const [mediaItems, setMediaItems] = useState<MediaObject[]>([]);
 	const [mediaFolder, setMediaFolder] = useState('posts');
+	const [mediaFilter, setMediaFilter] = useState('all');
+	const [mediaQuery, setMediaQuery] = useState('');
+	const [mediaPage, setMediaPage] = useState(1);
 	const [uploadingMedia, setUploadingMedia] = useState(false);
 
 	// Settings, Socials, Devices, Admin Auth
@@ -487,6 +491,22 @@ export function AdminPage() {
 	const encryptedCount = posts.filter((p) => p.encrypted).length;
 	const totalFriends = friendGroups.reduce((s, g) => s + (g.links?.length || 0), 0);
 	const aboutRendered = useMemo(() => renderMarkdown(aboutForm.content), [aboutForm.content]);
+
+	const MEDIA_PAGE_SIZE = 24;
+	const filteredMedia = useMemo(() => {
+		const q = mediaQuery.trim().toLowerCase();
+		return mediaItems.filter((item) => {
+			if (mediaFilter !== 'all' && !item.key.startsWith(`${mediaFilter}/`)) return false;
+			if (q && !item.key.toLowerCase().includes(q)) return false;
+			return true;
+		});
+	}, [mediaItems, mediaFilter, mediaQuery]);
+	const mediaTotalPages = Math.max(1, Math.ceil(filteredMedia.length / MEDIA_PAGE_SIZE));
+	const safeMediaPage = Math.min(mediaPage, mediaTotalPages);
+	const pagedMedia = useMemo(
+		() => filteredMedia.slice((safeMediaPage - 1) * MEDIA_PAGE_SIZE, safeMediaPage * MEDIA_PAGE_SIZE),
+		[filteredMedia, safeMediaPage],
+	);
 
 	const topPosts = useMemo(
 		() => [...posts].filter((p) => !p.draft).sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 10),
@@ -1197,69 +1217,118 @@ export function AdminPage() {
 								/>
 							</label>
 
-							{mediaItems.length === 0 ? (
-								<p className="empty">{r2Configured ? '存储桶中暂无文件' : '配置 R2 环境变量后即可在此管理文件'}</p>
+							<div className="adm-toolbar">
+								<div className="adm-pills">
+									{(
+										[
+											['all', `全部 (${mediaItems.length})`],
+											['posts', 'posts'],
+											['movies', 'movies'],
+											['games', 'games'],
+											['friends', 'friends'],
+											['uploads', 'uploads'],
+										] as const
+									).map(([key, label]) => (
+										<button
+											key={key}
+											type="button"
+											className={`adm-pill${mediaFilter === key ? ' is-active' : ''}`}
+											onClick={() => {
+												setMediaFilter(key);
+												setMediaPage(1);
+											}}
+										>
+											{label}
+										</button>
+									))}
+								</div>
+								<input
+									type="search"
+									className="adm-search"
+									value={mediaQuery}
+									onChange={(e) => {
+										setMediaQuery(e.target.value);
+										setMediaPage(1);
+									}}
+									placeholder="按文件名或路径筛选…"
+								/>
+							</div>
+
+							{filteredMedia.length === 0 ? (
+								<p className="empty">
+									{r2Configured ? '当前筛选下暂无文件' : '配置 R2 环境变量后即可在此管理文件'}
+								</p>
 							) : (
-								<div className="adm-media-grid">
-									{mediaItems.map((item) => {
-										const isImg = /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(item.key);
-										return (
-											<div key={item.key} className="adm-media-card">
-												<a href={item.url} target="_blank" rel="noopener noreferrer" className="adm-media-thumb">
-													{isImg ? (
-														<img src={item.url} alt={item.key} loading="lazy" />
-													) : (
-														<span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--ink-soft)' }}>
-															FILE
+								<>
+									<div className="adm-media-grid">
+										{pagedMedia.map((item) => {
+											const isImg = /\.(png|jpe?g|gif|webp|avif|svg)$/i.test(item.key);
+											return (
+												<div key={item.key} className="adm-media-card">
+													<a href={item.url} target="_blank" rel="noopener noreferrer" className="adm-media-thumb">
+														{isImg ? (
+															<img src={item.url} alt={item.key} loading="lazy" />
+														) : (
+															<span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.75rem', color: 'var(--ink-soft)' }}>
+																FILE
+															</span>
+														)}
+													</a>
+													<div className="adm-media-info">
+														<span className="adm-media-key" title={item.key}>
+															{item.key}
 														</span>
-													)}
-												</a>
-												<div className="adm-media-info">
-													<span className="adm-media-key" title={item.key}>
-														{item.key}
-													</span>
-													<span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.66rem', color: 'var(--ink-faint)' }}>
-														{(item.size / 1024).toFixed(1)} KB
-													</span>
-													<div className="adm-row-actions">
-														<button
-															type="button"
-															className="adm-act-btn"
-															onClick={() => {
-																navigator.clipboard?.writeText(item.url);
-																notify('已复制图片链接');
-															}}
-														>
-															链接
-														</button>
-														<button
-															type="button"
-															className="adm-act-btn"
-															onClick={() => {
-																navigator.clipboard?.writeText(`![](${item.url})`);
-																notify('已复制 Markdown');
-															}}
-														>
-															MD
-														</button>
-														<button
-															type="button"
-															className="adm-act-btn is-danger"
-															onClick={async () => {
-																if (!window.confirm(`确定从 R2 删除 ${item.key}？`)) return;
-																await api.adminDeleteMedia(item.key);
-																notify('已从 R2 删除');
-																refreshAll();
-															}}
-														>
-															删
-														</button>
+														<span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.66rem', color: 'var(--ink-faint)' }}>
+															{(item.size / 1024).toFixed(1)} KB
+														</span>
+														<div className="adm-row-actions">
+															<button
+																type="button"
+																className="adm-act-btn"
+																onClick={() => {
+																	navigator.clipboard?.writeText(item.url);
+																	notify('已复制图片链接');
+																}}
+															>
+																链接
+															</button>
+															<button
+																type="button"
+																className="adm-act-btn"
+																onClick={() => {
+																	navigator.clipboard?.writeText(`![](${item.url})`);
+																	notify('已复制 Markdown');
+																}}
+															>
+																MD
+															</button>
+															<button
+																type="button"
+																className="adm-act-btn is-danger"
+																onClick={async () => {
+																	if (!window.confirm(`确定从 R2 删除 ${item.key}？`)) return;
+																	await api.adminDeleteMedia(item.key);
+																	notify('已从 R2 删除');
+																	refreshAll();
+																}}
+															>
+																删
+															</button>
+														</div>
 													</div>
 												</div>
-											</div>
-										);
-									})}
-								</div>
+											);
+										})}
+									</div>
+									<Pagination
+										page={safeMediaPage}
+										totalPages={mediaTotalPages}
+										onChange={(next) => {
+											setMediaPage(next);
+											window.scrollTo({ top: 0, behavior: 'smooth' });
+										}}
+									/>
+								</>
 							)}
 						</div>
 					)}
