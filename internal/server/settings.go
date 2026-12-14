@@ -10,6 +10,7 @@ import (
 	"ankaa-functions/internal/auth"
 	"ankaa-functions/internal/cap"
 	"ankaa-functions/internal/model"
+	"ankaa-functions/internal/webauthn"
 )
 
 func (s *Server) defaultSiteConfig() model.SiteConfig {
@@ -261,6 +262,94 @@ func (s *Server) loadCapConfig(r *http.Request) capConfigRecord {
 
 func (s *Server) handleAdminGetCapConfig(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, s.loadCapConfig(r))
+}
+
+// handleAdminGetAllSettings fetches the entire site_settings table in ONE single PG query
+// and returns site, socials, auth, totp, passkeys, and cap together.
+func (s *Server) handleAdminGetAllSettings(w http.ResponseWriter, r *http.Request) {
+	siteCfg := s.defaultSiteConfig()
+	socials := defaultSocials()
+	var authRec adminAuthRecord
+	var totpRec totpRecord
+	var passkeys []webauthn.Passkey
+	capCfg := capConfigRecord{
+		Count:      cap.DefaultCount,
+		SaltSize:   cap.DefaultSaltSize,
+		Difficulty: cap.DefaultDifficulty,
+	}
+
+	q := url.Values{}
+	q.Set("select", "key,value")
+	var rows []settingRow
+	if err := s.pg.Select(r.Context(), "site_settings", q, &rows); err == nil {
+		for _, row := range rows {
+			switch row.Key {
+			case "site":
+				var parsed model.SiteConfig
+				if json.Unmarshal(row.Value, &parsed) == nil {
+					if parsed.Name != "" {
+						siteCfg.Name = parsed.Name
+					}
+					siteCfg.Tagline = parsed.Tagline
+					siteCfg.Description = parsed.Description
+					siteCfg.Author = parsed.Author
+					siteCfg.Email = parsed.Email
+					if parsed.SiteURL != "" {
+						siteCfg.SiteURL = parsed.SiteURL
+					}
+					if parsed.PostsPerPage > 0 {
+						siteCfg.PostsPerPage = parsed.PostsPerPage
+					}
+					siteCfg.LicenseName = parsed.LicenseName
+					siteCfg.LicenseURL = parsed.LicenseURL
+					siteCfg.FooterExtraName = parsed.FooterExtraName
+					siteCfg.FooterExtraURL = parsed.FooterExtraURL
+				}
+			case "socials":
+				var parsed []model.SocialLink
+				if json.Unmarshal(row.Value, &parsed) == nil {
+					socials = parsed
+				}
+			case "admin_auth":
+				_ = json.Unmarshal(row.Value, &authRec)
+			case "admin_totp":
+				_ = json.Unmarshal(row.Value, &totpRec)
+			case "admin_passkeys":
+				_ = json.Unmarshal(row.Value, &passkeys)
+			case "cap_config":
+				var parsed capConfigRecord
+				if json.Unmarshal(row.Value, &parsed) == nil {
+					capCfg = normalizeCapConfig(parsed)
+				}
+			}
+		}
+	}
+
+	pkOut := make([]map[string]any, 0, len(passkeys))
+	for _, pk := range passkeys {
+		pkOut = append(pkOut, map[string]any{
+			"id":           pk.ID,
+			"name":         pk.Name,
+			"alg":          pk.Alg,
+			"created_at":   pk.CreatedAt,
+			"last_used_at": pk.LastUsedAt,
+		})
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"site":    siteCfg,
+		"socials": socials,
+		"auth": map[string]any{
+			"username":            authRec.Username,
+			"effective_username":  firstNonEmpty(authRec.Username, s.cfg.AdminUsername),
+			"has_custom_password": authRec.PasswordHash != "",
+		},
+		"totp": map[string]any{
+			"enabled": totpRec.Enabled && totpRec.Secret != "",
+		},
+		"passkeys": pkOut,
+		"cap":      capCfg,
+	})
 }
 
 func (s *Server) handleAdminSaveCapConfig(w http.ResponseWriter, r *http.Request) {

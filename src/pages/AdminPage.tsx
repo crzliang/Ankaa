@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import QRCode from 'qrcode';
 import { useSite } from '../context/SiteContext';
@@ -201,28 +201,104 @@ export function AdminPage() {
 		curve: 0,
 	});
 
+	const loadedRef = useRef<Set<string>>(new Set());
+	const [sectionLoading, setSectionLoading] = useState(false);
+
 	useEffect(() => {
 		document.title = `后台管理 · ${siteConfig.name}`;
-		api
-			.authMethods()
-			.then((m) => setPasskeyAvailable(Boolean(m.passkey_enabled)))
-			.catch(() => {});
 		const token = getAdminToken();
 		if (!token) {
+			api
+				.authMethods()
+				.then((m) => setPasskeyAvailable(Boolean(m.passkey_enabled)))
+				.catch(() => {});
 			setChecking(false);
 			return;
 		}
 		api
 			.adminMe()
 			.then(() => setAuthed(true))
-			.catch(() => setAdminToken(null))
+			.catch(() => {
+				setAdminToken(null);
+				api
+					.authMethods()
+					.then((m) => setPasskeyAvailable(Boolean(m.passkey_enabled)))
+					.catch(() => {});
+			})
 			.finally(() => setChecking(false));
 	}, [siteConfig.name]);
 
+	const loadSection = useCallback(async (sec: Section, force = false) => {
+		const cacheKey = sec === 'overview' || sec === 'posts' ? 'posts' : sec === 'settings' || sec === 'socials' ? 'settings' : sec;
+		if (!force && loadedRef.current.has(cacheKey)) return;
+
+		setSectionLoading(true);
+		try {
+			if (sec === 'overview' || sec === 'posts') {
+				const [ov, ps] = await Promise.all([
+					api.overview().catch(() => null),
+					api.adminPosts().catch(() => ({ items: [] })),
+				]);
+				if (ov) setOverview(ov);
+				setPosts(ps.items || []);
+			} else if (sec === 'media') {
+				const md = await api.adminListMedia();
+				setR2Configured(Boolean(md.configured));
+				setMediaItems(md.items || []);
+			} else if (sec === 'movies') {
+				const mv = await api.movies();
+				setMovies(mv.items || []);
+			} else if (sec === 'games') {
+				const gm = await api.games();
+				setGames(gm.items || []);
+			} else if (sec === 'travel') {
+				const tr = await api.travel();
+				setRoutes(tr.routes || []);
+			} else if (sec === 'friends') {
+				const fr = await api.friends();
+				const groups = fr.groups || [];
+				setFriendGroups(groups);
+				if (groups.length > 0) {
+					setFriendForm((f) => (f.group_id ? f : { ...f, group_id: groups[0].id }));
+				}
+			} else if (sec === 'about') {
+				const ab = await api.page('about').catch(() => ({ slug: 'about', title: '关于', description: '', content: '' }));
+				setAboutForm({ title: ab.title, description: ab.description, content: ab.content });
+			} else if (sec === 'devices') {
+				const dv = await api.devices();
+				setDevices(dv.items || []);
+			} else if (sec === 'settings' || sec === 'socials') {
+				const all = await api.adminAllSettings();
+				if (all.site) setSiteForm(all.site);
+				if (Array.isArray(all.socials)) setSocialsForm(all.socials);
+				if (all.auth) {
+					setAuthInfo(all.auth);
+					setAuthForm({ username: all.auth.username || '', password: '' });
+				}
+				setTotpEnabled(Boolean(all.totp?.enabled));
+				setPasskeys(all.passkeys || []);
+				setPasskeyAvailable((all.passkeys || []).length > 0);
+				if (all.cap) setCapForm(all.cap);
+				// Also ensure posts are loaded if user clicks Kestrel sync on settings page
+				if (!loadedRef.current.has('posts')) {
+					api.adminPosts().then((ps) => {
+						setPosts(ps.items || []);
+						loadedRef.current.add('posts');
+					}).catch(() => {});
+				}
+			}
+			loadedRef.current.add(cacheKey);
+		} catch (e: any) {
+			notify(`加载数据失败: ${e.message}`);
+		} finally {
+			setSectionLoading(false);
+		}
+	}, []);
+
 	useEffect(() => {
 		if (!authed) return;
-		refreshAll();
-	}, [authed]);
+		loadSection(section);
+	}, [authed, section, loadSection]);
 
 	// Sync URL /admin/posts/new and /admin/posts/:id with PostEditor state
 	useEffect(() => {
@@ -283,50 +359,7 @@ export function AdminPage() {
 	};
 
 	const refreshAll = async () => {
-		try {
-			const [ov, ps, fr, mv, gm, tr, ab, md, st, dv, au, tp, pk, cp] = await Promise.all([
-				api.overview().catch(() => null),
-				api.adminPosts().catch(() => ({ items: [] })),
-				api.friends().catch(() => ({ groups: [] })),
-				api.movies().catch(() => ({ items: [] })),
-				api.games().catch(() => ({ items: [] })),
-				api.travel().catch(() => ({ routes: [], years: [] })),
-				api.page('about').catch(() => ({ slug: 'about', title: '关于', description: '', content: '' })),
-				api.adminListMedia().catch(() => ({ configured: false, items: [] })),
-				api.settings().catch(() => null),
-				api.devices().catch(() => ({ items: [] })),
-				api.adminGetAuthConfig().catch(() => null),
-				api.adminGetTOTP().catch(() => ({ enabled: false })),
-				api.adminListPasskeys().catch(() => ({ items: [] })),
-				api.adminGetCapConfig().catch(() => null),
-			]);
-			if (ov) setOverview(ov);
-			setPosts(ps.items || []);
-			const groups = fr.groups || [];
-			setFriendGroups(groups);
-			if (groups.length > 0) {
-				setFriendForm((f) => (f.group_id ? f : { ...f, group_id: groups[0].id }));
-			}
-			setMovies(mv.items || []);
-			setGames(gm.items || []);
-			setRoutes(tr.routes || []);
-			setAboutForm({ title: ab.title, description: ab.description, content: ab.content });
-			setR2Configured(Boolean(md.configured));
-			setMediaItems(md.items || []);
-			if (st?.site) setSiteForm(st.site);
-			if (Array.isArray(st?.socials)) setSocialsForm(st.socials);
-			setDevices(dv.items || []);
-			if (au) {
-				setAuthInfo(au);
-				setAuthForm({ username: au.username || '', password: '' });
-			}
-			setTotpEnabled(Boolean(tp.enabled));
-			setPasskeys(pk.items || []);
-			setPasskeyAvailable((pk.items || []).length > 0);
-			if (cp) setCapForm(cp);
-		} catch (e: any) {
-			notify(`加载数据失败: ${e.message}`);
-		}
+		await loadSection(section, true);
 	};
 
 	const uploadMediaFiles = async (files: FileList | File[], folder = mediaFolder, onDone?: (url: string) => void) => {
@@ -410,6 +443,7 @@ export function AdminPage() {
 
 	const handleLogout = () => {
 		setAdminToken(null);
+		loadedRef.current.clear();
 		setAuthed(false);
 		setEditingPost(null);
 	};
@@ -879,10 +913,10 @@ export function AdminPage() {
 									<div className="adm-kpi-sub">自动从已发布文章聚合</div>
 								</div>
 								<div className="adm-kpi">
-									<div className="adm-kpi-label">合集记录</div>
-									<div className="adm-kpi-value">{movies.length + games.length + routes.length}</div>
+									<div className="adm-kpi-label">文章总浏览</div>
+									<div className="adm-kpi-value">{posts.reduce((s, p) => s + (p.views || 0), 0)}</div>
 									<div className="adm-kpi-sub">
-										观影 {movies.length} · 游戏 {games.length} · 出行 {routes.length}
+										{sectionLoading ? '正在刷新…' : `已发布 ${posts.length - draftCount} 篇累计`}
 									</div>
 								</div>
 							</div>

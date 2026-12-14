@@ -408,6 +408,15 @@ export const api = {
 			method: 'DELETE',
 		}),
 
+	adminAllSettings: () =>
+		request<{
+			site: SiteConfig;
+			socials: SocialLink[];
+			auth: AdminAuthConfig;
+			totp: { enabled: boolean };
+			passkeys: PasskeyItem[];
+			cap: CapConfig;
+		}>('/api/admin/settings/all'),
 	adminSaveSiteConfig: (payload: SiteConfig) =>
 		request<SiteConfig>('/api/admin/settings/site', { method: 'PUT', body: JSON.stringify(payload) }),
 	adminSaveSocials: (socials: SocialLink[]) =>

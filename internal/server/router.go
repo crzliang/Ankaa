@@ -126,6 +126,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("PUT /api/admin/pages/{slug}", s.requireAdmin(s.handleAdminUpsertPage))
 
 	// Admin Settings & Devices
+	s.mux.HandleFunc("GET /api/admin/settings/all", s.requireAdmin(s.handleAdminGetAllSettings))
 	s.mux.HandleFunc("PUT /api/admin/settings/site", s.requireAdmin(s.handleAdminSaveSiteConfig))
 	s.mux.HandleFunc("PUT /api/admin/settings/socials", s.requireAdmin(s.handleAdminSaveSocials))
 	s.mux.HandleFunc("GET /api/admin/settings/auth", s.requireAdmin(s.handleAdminGetAuthConfig))
