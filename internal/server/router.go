@@ -87,6 +87,7 @@ func (s *Server) registerRoutes() {
 	s.mux.HandleFunc("POST /api/admin/passkeys/login/options", s.handlePasskeyLoginOptions)
 	s.mux.HandleFunc("POST /api/admin/passkeys/login/verify", s.handlePasskeyLoginVerify)
 	s.mux.HandleFunc("GET /api/admin/me", s.requireAdmin(s.handleAdminMe))
+	s.mux.HandleFunc("GET /api/admin/counts", s.requireAdmin(s.handleAdminCounts))
 
 	// Admin TOTP & Passkey Management
 	s.mux.HandleFunc("GET /api/admin/auth/totp", s.requireAdmin(s.handleAdminGetTOTP))

@@ -203,6 +203,16 @@ export function AdminPage() {
 
 	const loadedRef = useRef<Set<string>>(new Set());
 	const [sectionLoading, setSectionLoading] = useState(false);
+	const [counts, setCounts] = useState<{
+		posts?: number;
+		media?: number;
+		movies?: number;
+		games?: number;
+		travel?: number;
+		friends?: number;
+		devices?: number;
+		socials?: number;
+	}>({});
 
 	useEffect(() => {
 		document.title = `后台管理 · ${siteConfig.name}`;
@@ -300,6 +310,11 @@ export function AdminPage() {
 		loadSection(section);
 	}, [authed, section, loadSection]);
 
+	useEffect(() => {
+		if (!authed) return;
+		api.adminCounts().then(setCounts).catch(() => {});
+	}, [authed]);
+
 	// Sync URL /admin/posts/new and /admin/posts/:id with PostEditor state
 	useEffect(() => {
 		if (!authed || section !== 'posts') {
@@ -360,6 +375,7 @@ export function AdminPage() {
 
 	const refreshAll = async () => {
 		await loadSection(section, true);
+		api.adminCounts().then(setCounts).catch(() => {});
 	};
 
 	const uploadMediaFiles = async (files: FileList | File[], folder = mediaFolder, onDone?: (url: string) => void) => {
@@ -765,6 +781,9 @@ export function AdminPage() {
 							<span className="adm-nav-dot" />
 							文章
 						</span>
+						<span className="adm-nav-count">
+							{loadedRef.current.has('posts') ? posts.length : counts.posts ?? '—'}
+						</span>
 					</button>
 					<button
 						type="button"
@@ -774,6 +793,9 @@ export function AdminPage() {
 						<span className="adm-nav-left">
 							<span className="adm-nav-dot" />
 							媒体库
+						</span>
+						<span className="adm-nav-count">
+							{loadedRef.current.has('media') ? mediaItems.length : counts.media ?? '—'}
 						</span>
 					</button>
 
@@ -787,6 +809,9 @@ export function AdminPage() {
 							<span className="adm-nav-dot" />
 							观影
 						</span>
+						<span className="adm-nav-count">
+							{loadedRef.current.has('movies') ? movies.length : counts.movies ?? '—'}
+						</span>
 					</button>
 					<button
 						type="button"
@@ -796,6 +821,9 @@ export function AdminPage() {
 						<span className="adm-nav-left">
 							<span className="adm-nav-dot" />
 							游戏
+						</span>
+						<span className="adm-nav-count">
+							{loadedRef.current.has('games') ? games.length : counts.games ?? '—'}
 						</span>
 					</button>
 					<button
@@ -807,6 +835,9 @@ export function AdminPage() {
 							<span className="adm-nav-dot" />
 							出行
 						</span>
+						<span className="adm-nav-count">
+							{loadedRef.current.has('travel') ? routes.length : counts.travel ?? '—'}
+						</span>
 					</button>
 					<button
 						type="button"
@@ -816,6 +847,9 @@ export function AdminPage() {
 						<span className="adm-nav-left">
 							<span className="adm-nav-dot" />
 							友链
+						</span>
+						<span className="adm-nav-count">
+							{loadedRef.current.has('friends') ? totalFriends : counts.friends ?? '—'}
 						</span>
 					</button>
 					<button
@@ -839,6 +873,9 @@ export function AdminPage() {
 							<span className="adm-nav-dot" />
 							设备管理
 						</span>
+						<span className="adm-nav-count">
+							{loadedRef.current.has('devices') ? devices.length : counts.devices ?? '—'}
+						</span>
 					</button>
 					<button
 						type="button"
@@ -848,6 +885,11 @@ export function AdminPage() {
 						<span className="adm-nav-left">
 							<span className="adm-nav-dot" />
 							联系方式
+						</span>
+						<span className="adm-nav-count">
+							{loadedRef.current.has('settings')
+								? socialsForm.filter((s) => s.href.trim()).length
+								: counts.socials ?? '—'}
 						</span>
 					</button>
 					<button

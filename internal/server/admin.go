@@ -3,9 +3,11 @@ package server
 import (
 	"crypto/rand"
 	"crypto/subtle"
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"ankaa-functions/internal/auth"
@@ -110,6 +112,68 @@ func (s *Server) handleAdminMe(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"authenticated": true,
 		"username":      s.cfg.AdminUsername,
+	})
+}
+
+func (s *Server) handleAdminCounts(w http.ResponseWriter, r *http.Request) {
+	type idRow struct {
+		ID int64 `json:"id"`
+	}
+	var (
+		postsN, moviesN, gamesN, travelN, friendsN, devicesN, mediaN, socialsN int
+		wg                                                                     sync.WaitGroup
+	)
+
+	countTable := func(table string, dst *int) {
+		defer wg.Done()
+		q := url.Values{"select": {"id"}}
+		var rows []idRow
+		if err := s.pg.Select(r.Context(), table, q, &rows); err == nil {
+			*dst = len(rows)
+		}
+	}
+
+	wg.Add(8)
+	go countTable("posts", &postsN)
+	go countTable("movies", &moviesN)
+	go countTable("games", &gamesN)
+	go countTable("travel_routes", &travelN)
+	go countTable("friends", &friendsN)
+	go countTable("devices", &devicesN)
+	go func() {
+		defer wg.Done()
+		if s.r2.Ready() {
+			if items, err := s.r2.List(r.Context(), "", 1000); err == nil {
+				mediaN = len(items)
+			}
+		}
+	}()
+	go func() {
+		defer wg.Done()
+		q := url.Values{"select": {"key,value"}, "key": {"eq.socials"}, "limit": {"1"}}
+		var rows []settingRow
+		if err := s.pg.Select(r.Context(), "site_settings", q, &rows); err == nil && len(rows) > 0 {
+			var list []model.SocialLink
+			if json.Unmarshal(rows[0].Value, &list) == nil {
+				for _, item := range list {
+					if strings.TrimSpace(item.Href) != "" {
+						socialsN++
+					}
+				}
+			}
+		}
+	}()
+	wg.Wait()
+
+	writeJSON(w, http.StatusOK, map[string]int{
+		"posts":   postsN,
+		"media":   mediaN,
+		"movies":  moviesN,
+		"games":   gamesN,
+		"travel":  travelN,
+		"friends": friendsN,
+		"devices": devicesN,
+		"socials": socialsN,
 	})
 }
 

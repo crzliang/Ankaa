@@ -370,6 +370,17 @@ export const api = {
 	adminDeletePasskey: (id: string) =>
 		request<{ deleted: boolean }>(`/api/admin/passkeys/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 	adminMe: () => request<{ authenticated: boolean; username: string }>('/api/admin/me'),
+	adminCounts: () =>
+		request<{
+			posts: number;
+			media: number;
+			movies: number;
+			games: number;
+			travel: number;
+			friends: number;
+			devices: number;
+			socials: number;
+		}>('/api/admin/counts'),
 	adminPosts: () => request<{ items: Post[] }>('/api/admin/posts'),
 	adminGetPost: (id: number) => request<Post>(`/api/admin/posts/${id}`),
 	adminCreatePost: (payload: any) =>
