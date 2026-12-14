@@ -143,8 +143,8 @@ func (c *Client) List(ctx context.Context, prefix string, maxKeys int) ([]Object
 	if !c.Ready() {
 		return nil, ErrNotConfigured
 	}
-	if maxKeys <= 0 || maxKeys > 200 {
-		maxKeys = 100
+	if maxKeys <= 0 || maxKeys > 1000 {
+		maxKeys = 500
 	}
 	q := url.Values{}
 	q.Set("list-type", "2")

@@ -10,8 +10,8 @@ function hostOf(url: string): string {
 	}
 }
 
-function isLocalAvatar(avatar: string): boolean {
-	return /^\/(?!\/)/.test(avatar || '');
+function hasAvatar(avatar: string): boolean {
+	return /^(https?:\/\/|\/(?!\/))/.test((avatar || '').trim());
 }
 
 function initialOf(name: string): string {
@@ -65,7 +65,7 @@ export function FriendsPage() {
 								{(group.links || []).map((friend) => (
 									<li key={friend.id} className="link-item">
 										<a href={friend.url} target="_blank" rel="noopener noreferrer">
-											{isLocalAvatar(friend.avatar) ? (
+											{hasAvatar(friend.avatar) ? (
 												<img
 													className="link-avatar"
 													src={friend.avatar}

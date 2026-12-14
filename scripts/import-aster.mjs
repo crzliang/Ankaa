@@ -255,6 +255,27 @@ function collectAbout() {
 	};
 }
 
+function collectDevices() {
+	const defs = [
+		{ id: 'mba', title: '主力机', note: 'MacBook Air M4', file: 'mba.txt' },
+		{ id: 'debian', title: '备用机', note: 'Debian-13', file: 'debian.txt' },
+		{ id: 'android', title: '手机', note: '小米 14', file: 'android.txt' },
+		{ id: 'pve', title: 'PVE 服务器', note: '家里云', file: 'pve.txt' },
+	];
+	const out = [];
+	defs.forEach((d, idx) => {
+		const p = path.join(ASTER_DIR, 'src/data/fetch', d.file);
+		if (!fs.existsSync(p)) return;
+		out.push({
+			title: d.title,
+			note: d.note,
+			ansi: fs.readFileSync(p, 'utf8'),
+			sort_order: idx,
+		});
+	});
+	return out;
+}
+
 function sqlStr(v) {
 	if (v === null || v === undefined) return 'NULL';
 	return `'${String(v).replace(/'/g, "''")}'`;
@@ -347,10 +368,11 @@ async function main() {
 		friendGroups: collectFriends(),
 		travel: collectTravel(),
 		about: collectAbout(),
+		devices: collectDevices(),
 	};
 
 	console.log(
-		`已从 ${ASTER_DIR} 读取：${data.posts.length} 篇文章，${data.movies.length} 部观影，${data.games.length} 款游戏，${data.friendGroups.length} 组友链，${data.travel.length} 条出行路线。`,
+		`已从 ${ASTER_DIR} 读取：${data.posts.length} 篇文章，${data.movies.length} 部观影，${data.games.length} 款游戏，${data.friendGroups.length} 组友链，${data.travel.length} 条出行路线，${data.devices.length} 台设备。`,
 	);
 
 	const modeApi = process.argv.includes('--api');
@@ -405,6 +427,30 @@ async function main() {
 	}
 	if (data.about) {
 		await pgUpsert(baseUrl, secretKey, 'pages', 'slug', [data.about]);
+	}
+	if (data.devices.length > 0) {
+		// Check existing devices to avoid duplicates
+		const existingRes = await fetch(`${baseUrl.replace(/\/$/, '')}/devices?select=title`, {
+			headers: { apikey: secretKey, Authorization: `Bearer ${secretKey}` },
+		});
+		if (existingRes.ok) {
+			const existing = await existingRes.json();
+			const existingTitles = new Set(existing.map((d) => d.title));
+			const toInsert = data.devices.filter((d) => !existingTitles.has(d.title));
+			if (toInsert.length > 0) {
+				const ins = await fetch(`${baseUrl.replace(/\/$/, '')}/devices`, {
+					method: 'POST',
+					headers: {
+						apikey: secretKey,
+						Authorization: `Bearer ${secretKey}`,
+						'Content-Type': 'application/json',
+						Prefer: 'return=minimal',
+					},
+					body: JSON.stringify(toInsert),
+				});
+				if (!ins.ok) throw new Error(`Insert devices failed (${ins.status}): ${await ins.text()}`);
+			}
+		}
 	}
 	console.log('全部数据已成功导入 EdgeOne Makers PostgreSQL！');
 }
