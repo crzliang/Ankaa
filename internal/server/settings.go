@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -44,14 +45,14 @@ type settingRow struct {
 	Value json.RawMessage `json:"value"`
 }
 
-func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
+func (s *Server) loadPublicSettings(ctx context.Context) (model.SiteConfig, []model.SocialLink) {
 	siteCfg := s.defaultSiteConfig()
 	socials := defaultSocials()
 
 	q := url.Values{}
 	q.Set("select", "key,value")
 	var rows []settingRow
-	if err := s.pg.Select(r.Context(), "site_settings", q, &rows); err == nil {
+	if err := s.pg.Select(ctx, "site_settings", q, &rows); err == nil {
 		for _, row := range rows {
 			switch row.Key {
 			case "site":
@@ -84,6 +85,11 @@ func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	return siteCfg, socials
+}
+
+func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
+	siteCfg, socials := s.loadPublicSettings(r.Context())
 	writeJSON(w, http.StatusOK, map[string]any{
 		"site":    siteCfg,
 		"socials": socials,

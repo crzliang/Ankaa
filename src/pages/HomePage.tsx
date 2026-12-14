@@ -18,13 +18,33 @@ export function HomePage() {
 	const [error, setError] = useState('');
 
 	useEffect(() => {
-		api.overview().then(setOverview).catch(() => {});
-	}, []);
-
-	useEffect(() => {
 		let cancelled = false;
 		setLoading(true);
 		setError('');
+
+		if (page === 1) {
+			api
+				.home()
+				.then((data) => {
+					if (cancelled) return;
+					setOverview(data.overview);
+					setList(data.posts);
+				})
+				.catch((e) => {
+					if (!cancelled) setError(e.message || '加载失败');
+				})
+				.finally(() => {
+					if (!cancelled) setLoading(false);
+				});
+			return () => {
+				cancelled = true;
+			};
+		}
+
+		api.overview().then((ov) => {
+			if (!cancelled) setOverview(ov);
+		}).catch(() => {});
+
 		api
 			.posts({ page, limit: siteConfig.posts_per_page || 10 })
 			.then((res) => {

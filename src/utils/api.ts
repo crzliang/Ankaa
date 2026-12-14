@@ -193,6 +193,18 @@ export interface CapConfig {
 	difficulty: number;
 }
 
+export interface HomeBootstrap {
+	settings: { site: SiteConfig; socials: SocialLink[] };
+	overview: Overview;
+	posts: PostListResponse;
+}
+
+declare global {
+	interface Window {
+		__ANKAA_HOME__?: Promise<HomeBootstrap | null>;
+	}
+}
+
 export interface AdminLoginResponse {
 	token?: string;
 	username?: string;
@@ -288,7 +300,50 @@ async function request<T>(path: string, init?: RequestInit & { fresh?: boolean }
 	return data as T;
 }
 
+let homeInFlight: Promise<HomeBootstrap> | null = null;
+
+function primeHomeCaches(data: HomeBootstrap) {
+	const now = Date.now();
+	publicCache.set('/api/home', { data, ts: now });
+	if (data.settings) publicCache.set('/api/settings', { data: data.settings, ts: now });
+	if (data.overview) publicCache.set('/api/overview', { data: data.overview, ts: now });
+	if (data.posts) {
+		const limit = data.posts.limit || 10;
+		publicCache.set(`/api/posts?page=1&limit=${limit}`, { data: data.posts, ts: now });
+	}
+}
+
+export function hasPrefetchedHome(): boolean {
+	return typeof window !== 'undefined' && Boolean(window.__ANKAA_HOME__);
+}
+
 export const api = {
+	home: async (): Promise<HomeBootstrap> => {
+		const hit = publicCache.get('/api/home');
+		if (hit && Date.now() - hit.ts < PUBLIC_CACHE_TTL) {
+			return hit.data as HomeBootstrap;
+		}
+		if (homeInFlight) return homeInFlight;
+
+		homeInFlight = (async () => {
+			try {
+				if (typeof window !== 'undefined' && window.__ANKAA_HOME__) {
+					const pre = await window.__ANKAA_HOME__;
+					delete window.__ANKAA_HOME__;
+					if (pre && pre.posts && pre.overview) {
+						primeHomeCaches(pre);
+						return pre;
+					}
+				}
+				const data = await request<HomeBootstrap>('/api/home');
+				primeHomeCaches(data);
+				return data;
+			} finally {
+				homeInFlight = null;
+			}
+		})();
+		return homeInFlight;
+	},
 	overview: (fresh = false) => request<Overview>('/api/overview', { fresh }),
 	posts: (params?: { page?: number; limit?: number; category?: string; tag?: string }) => {
 		const sp = new URLSearchParams();

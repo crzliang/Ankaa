@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"ankaa-functions/internal/auth"
@@ -30,6 +31,113 @@ func normalizePermalink(p string) string {
 		p += "/"
 	}
 	return p
+}
+
+func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	var (
+		wg      sync.WaitGroup
+		raw     []model.Post
+		postErr error
+		siteCfg model.SiteConfig
+		socials []model.SocialLink
+		sitePV  int64
+		siteUV  int64
+	)
+
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		q := url.Values{}
+		q.Set("select", postSummaryColumns)
+		q.Set("draft", "eq.false")
+		q.Set("order", "pin.desc,published_at.desc")
+		postErr = s.pg.Select(ctx, "posts", q, &raw)
+	}()
+	go func() {
+		defer wg.Done()
+		siteCfg, socials = s.loadPublicSettings(ctx)
+	}()
+	go func() {
+		defer wg.Done()
+		cq := url.Values{}
+		cq.Set("select", "path,pv,uv")
+		cq.Set("path", "eq.__site__")
+		var counters []model.SiteCounter
+		if err := s.pg.Select(ctx, "site_counters", cq, &counters); err == nil && len(counters) > 0 {
+			sitePV = counters[0].PV
+			siteUV = counters[0].UV
+		}
+	}()
+	wg.Wait()
+
+	if postErr != nil {
+		handlePGError(w, postErr)
+		return
+	}
+
+	cats := make(map[string]struct{})
+	tags := make(map[string]struct{})
+	var latestTime time.Time
+	for _, p := range raw {
+		if p.Category != "" {
+			cats[p.Category] = struct{}{}
+		}
+		for _, t := range p.Tags {
+			if t != "" {
+				tags[t] = struct{}{}
+			}
+		}
+		if p.PublishedAt.After(latestTime) {
+			latestTime = p.PublishedAt
+		}
+	}
+	latest := ""
+	if !latestTime.IsZero() {
+		cst := time.FixedZone("CST", 8*3600)
+		latest = latestTime.In(cst).Format("2006-01-02")
+	}
+
+	limit := siteCfg.PostsPerPage
+	if limit < 1 || limit > 100 {
+		limit = 10
+	}
+	total := len(raw)
+	end := limit
+	if end > total {
+		end = total
+	}
+	pageItems := make([]model.Post, 0, end)
+	for _, p := range raw[:end] {
+		pageItems = append(pageItems, p.ToPublic(false))
+	}
+	totalPages := int(math.Ceil(float64(total) / float64(limit)))
+	if totalPages < 1 {
+		totalPages = 1
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{
+		"settings": map[string]any{
+			"site":    siteCfg,
+			"socials": socials,
+		},
+		"overview": model.Overview{
+			Posts:      total,
+			Categories: len(cats),
+			Tags:       len(tags),
+			LatestDate: latest,
+			SitePV:     sitePV,
+			SiteUV:     siteUV,
+		},
+		"posts": map[string]any{
+			"items":       pageItems,
+			"page":        1,
+			"limit":       limit,
+			"total":       total,
+			"total_pages": totalPages,
+		},
+	})
 }
 
 func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {

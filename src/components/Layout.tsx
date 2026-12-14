@@ -26,13 +26,35 @@ export function Layout({ children, title, width = 'reading' }: Props) {
 		document.title = title ? `${title} · ${siteConfig.name}` : `${siteConfig.name} · ${siteConfig.tagline}`;
 	}, [title, siteConfig.name, siteConfig.tagline]);
 
-	// Record PV/UV on route change (skip /admin)
+	// Record PV/UV on route change (skip /admin, deferred off critical path)
 	useEffect(() => {
 		if (location.pathname.startsWith('/admin')) return;
-		api
-			.recordView(location.pathname)
-			.then(setViews)
-			.catch(() => {});
+		let cancelled = false;
+		const run = () => {
+			if (cancelled) return;
+			api
+				.recordView(location.pathname)
+				.then((v) => {
+					if (!cancelled) setViews(v);
+				})
+				.catch(() => {});
+		};
+		const w = window as unknown as {
+			requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+			cancelIdleCallback?: (id: number) => void;
+		};
+		if (typeof w.requestIdleCallback === 'function') {
+			const id = w.requestIdleCallback(run, { timeout: 2000 });
+			return () => {
+				cancelled = true;
+				w.cancelIdleCallback?.(id);
+			};
+		}
+		const timer = window.setTimeout(run, 1200);
+		return () => {
+			cancelled = true;
+			window.clearTimeout(timer);
+		};
 	}, [location.pathname]);
 
 	useEffect(() => {

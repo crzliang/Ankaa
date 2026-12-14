@@ -50,6 +50,7 @@ func NewHandlerWithClient(cfg config.Config, pg *pgclient.Client) http.Handler {
 func (s *Server) registerRoutes() {
 	// Health & Overview
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
+	s.mux.HandleFunc("GET /api/home", s.cached(60*time.Second, s.handleHome))
 	s.mux.HandleFunc("GET /api/overview", s.cached(30*time.Second, s.handleOverview))
 
 	// Posts & Discovery

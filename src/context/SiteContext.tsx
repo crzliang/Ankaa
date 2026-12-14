@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { site as defaultSite } from '../data/site';
-import { api, type SiteConfig, type SocialLink } from '../utils/api';
+import { api, hasPrefetchedHome, type SiteConfig, type SocialLink } from '../utils/api';
 
 const DEFAULT_CONFIG: SiteConfig = {
 	name: defaultSite.name,
@@ -36,9 +36,9 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
 
 	const refreshSite = useCallback(async (fresh = false) => {
 		try {
-			const res = await api.settings(fresh);
-			if (res.site) setSiteConfig({ ...DEFAULT_CONFIG, ...res.site });
-			if (Array.isArray(res.socials)) setSocials(res.socials);
+			const res = !fresh && hasPrefetchedHome() ? (await api.home()).settings : await api.settings(fresh);
+			if (res?.site) setSiteConfig({ ...DEFAULT_CONFIG, ...res.site });
+			if (Array.isArray(res?.socials)) setSocials(res.socials);
 		} catch {}
 	}, []);
 
