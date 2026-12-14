@@ -1,83 +1,168 @@
-# Ankaa
+<h1 align="center">Ankaa</h1>
 
-基于 **Tencent EdgeOne Makers** 部署的全栈个人博客系统：
+<p align="center">
+  部署在 <strong>Tencent EdgeOne Makers</strong> 上的极简全栈个人博客系统。<br />
+  Go 云函数后端 · EdgeOne PostgreSQL · Cloudflare R2 边缘缓存 · Aster 极简阅读美学
+</p>
 
-- **后端**：Golang（EdgeOne Cloud Functions，纯标准库零外部依赖，框架模式监听 `:9000`）
-- **数据库**：EdgeOne Makers PostgreSQL（通过 PostgREST HTTPS Data API 访问，内置 `db/migrations/001_init.sql` 与原子 PV/UV 统计 RPC）
-- **前端**：完整复用 [Aster](/Users/liang/Workspace/Aster) 的极简单列视觉设计与全部板块（文章、时间线、分类、标签、观影、游戏墙、出行足迹地图、友链、关于与设备终端卡片、RSS），并新增：
-  - 后台管理面板（`/admin`）：管理员登录、Markdown 文章撰写与实时预览、置顶/加密/AI 标注/草稿、友链/观影/游戏/出行/关于页管理
-  - 站内全文搜索（`⌘K` / 顶部搜索按钮）
-  - 站点与单篇文章 PV/UV 阅读量统计
+<p align="center">
+  <img src="https://img.shields.io/badge/Go-1.24-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go 1.24" />
+  <img src="https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/EdgeOne-Makers-0052D9?style=flat-square" alt="EdgeOne Makers" />
+  <img src="https://img.shields.io/badge/PostgreSQL-PostgREST-4169E1?style=flat-square&logo=postgresql&logoColor=white" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Storage-Cloudflare%20R2-F38020?style=flat-square&logo=cloudflare&logoColor=white" alt="Cloudflare R2" />
+  <img src="https://img.shields.io/badge/Auth-Cap.js%20%2B%20TOTP%20%2B%20Passkey-141414?style=flat-square" alt="Auth" />
+</p>
 
-## 目录结构
+<p align="center">
+  <a href="https://blog.crzliang.cn">在线演示</a> ·
+  <a href="#核心特性">核心特性</a> ·
+  <a href="#系统架构">系统架构</a> ·
+  <a href="#部署到-edgeone-makers">快速部署</a> ·
+  <a href="#本地开发">本地开发</a>
+</p>
 
-```text
-Ankaa/
-├── edgeone.json                     # EdgeOne Makers 构建、Go 云函数与路由配置
-├── .env.example                     # 环境变量模板
-├── db/migrations/
-│   ├── 001_init.sql                 # 表结构、索引、PV/UV RPC 与 RLS 策略
-│   └── 002_seed_aster.sql           # （运行 import:aster --sql 生成）Aster 全量数据
-├── cloud-functions/                 # EdgeOne Go Cloud Functions 后端
-│   ├── go.mod
-│   ├── main.go
-│   └── internal/
-│       ├── auth/                    # HS256 JWT & 文章密码哈希
-│       ├── config/                  # 环境变量加载
-│       ├── model/                   # 数据模型
-│       ├── pgclient/                # EdgeOne Makers PG Data API (PostgREST) 客户端
-│       └── server/                  # REST API 路由、RSS、搜索、统计与后台接口
-├── scripts/
-│   └── import-aster.mjs             # 一键导入 Aster 现有文章/观影/游戏/友链/出行/关于数据
-├── public/                          # 从 Aster 迁移的头像、海报、游戏封面等本地静态资源
-└── src/                             # React + Vite + TypeScript 动态前端（Aster 样式）
+---
+
+## 为什么是 Ankaa
+
+静态博客写作优雅，但每次改一个字都要重新构建、评论与计数需要外挂服务；传统动态博客又往往臃肿沉重，需要自备服务器与运维。
+
+**Ankaa** 将 [Aster](https://blog.crzliang.cn) 极简克制的单列阅读排版，与 **EdgeOne Makers Serverless 全栈基础设施**结合：
+
+- **写作即生效** — 所有文章、观影、游戏、足迹、友链与站点配置均存于 EdgeOne Makers PostgreSQL，在线撰写发布，无需重新构建。
+- **极致轻量的 Go 后端** — 后端基于 Go 标准库与零传递依赖的 `chi` 路由构建，原生内置 PostgREST 客户端、S3v4 签名、Cap PoW 验证、RFC 6238 TOTP 与 WebAuthn 验签，冷启动极快。
+- **国内友好的 R2 图床加速** — 浏览器端自动将 PNG/JPG 压缩转为 WebP 写入 Cloudflare R2，前端通过 `/api/media/*` 经 Go 签名回源 + EdgeOne 边缘 1 年 `immutable` 强缓存分发，R2 可设为私有桶。
+- **无第三方依赖的安全登录** — 后台内置自托管 **Cap.js** 工作量证明人机验证（复杂度可在线调节）、**TOTP 两步验证**与 **Passkey 通行密钥**免密登录。
+
+---
+
+## 核心特性
+
+### 极简阅读与内容板块
+| 板块 | 能力说明 |
+| :--- | :--- |
+| **文章阅读** | 58rem 极简单列版心、浅色/深色主题、自动目录（TOC）、代码高亮与一键复制、图片灯箱、打印优化、置顶、AI 内容标注、服务端密码加密解锁 |
+| **检索与订阅** | 全站快捷键搜索（`⌘K`）、按年份归档时间线、分类与标签聚合、动态生成 `/rss.xml` |
+| **生活合集** | **观影**（豆瓣评分与类型筛选）、**游戏**（Steam 封面网格与时长统计）、**出行**（中国与省内 SVG 航线地图 + 年度行程）、**友链**（分组展示）、**关于**（支持 `fastfetch` / `neofetch` ANSI 彩色终端设备卡片） |
+| **原生计数** | 基于 PostgreSQL 原子 RPC 记录全站与单篇 PV / UV，支持从 [Kestrel](https://github.com/crzliang/Kestrel) 一键同步历史数据 |
+
+### Ankaa Studio 后台工作台（`/admin`）
+- **概览仪表盘**：文章总数、全站 PV / UV、分类热度统计与文章访问量排行 Top 10。
+- **分屏写作台**：支持编辑 / 分屏 / 预览三种模式，内置 Markdown 工具栏（提示块 `:::tip`、代码块等）、字数与阅读时长估算、Permalink 留空自动随机生成、截图粘贴/拖拽自动压缩转 WebP 上传 R2。
+- **全板块管理**：文章、媒体库（目录筛选 + 搜索 + 分页）、观影、游戏、出行路线、友链与分组、关于页、设备管理、联系方式、站点配置均可在线增删改。
+- **多层安全认证**：数据库可覆盖 `.env` 管理员账号密码；内置 Cap.js 人机验证、TOTP 二维码绑定与 WebAuthn 通行密钥管理。
+
+---
+
+## 系统架构
+
+```mermaid
+flowchart LR
+  Browser["浏览器 / 读者 & 管理员"] --> EdgeOne["EdgeOne 全球边缘节点 / CDN"]
+  EdgeOne -->|"静态页面与资源"| Assets["Vite + React SPA (dist/)"]
+  EdgeOne -->|"/api/* & /rss.xml"| GoFn["Go Cloud Function (chi Framework)"]
+  GoFn -->|"PostgREST HTTPS API (sk_)"| PG[("EdgeOne Makers PostgreSQL")]
+  GoFn -->|"S3v4 签名上传 / 私有回源"| R2[("Cloudflare R2")]
+  GoFn -.->|"Cache-Control: immutable"| EdgeOne
 ```
 
-## 快速开始（本地开发）
-
-1. **安装前端依赖并配置环境变量**：
-
-```bash
-npm install
-cp .env.example .env
-# 编辑 .env，填入 EdgeOne Makers PostgreSQL 的 EDGEONE_PG_URL 与 EDGEONE_PG_SECRET_KEY
-```
-
-2. **初始化数据库与导入 Aster 数据**：
-
-- 在 EdgeOne Makers PostgreSQL 控制台执行 `db/migrations/001_init.sql`（或在部署时由平台自动迁移）。
-- 导入现有 Aster 博客数据（二选一）：
-
-```bash
-# 方式 A：生成幂等 SQL 文件 db/migrations/002_seed_aster.sql，在 PG 控制台执行
-npm run import:aster -- --sql
-
-# 方式 B：直接通过 EdgeOne Makers PG Data API 写入数据库
-npm run import:aster -- --api
-```
-
-3. **启动前后端本地联调**：
-
-```bash
-# 终端 1：启动 Go 后端（默认监听 :9000）
-npm run dev:api
-
-# 终端 2：启动 Vite 前端（默认监听 :5173，自动代理 /api 与 /rss.xml 到 :9000）
-npm run dev
-```
+---
 
 ## 部署到 EdgeOne Makers
 
-1. 将本仓库推送到 GitHub / GitLab 等代码托管平台。
-2. 在 **EdgeOne Makers** 控制台新建项目并关联本仓库：
-   - **构建命令**：`npm run build`
-   - **输出目录**：`dist`
-   - 平台会自动识别 `cloud-functions/` 中的 `go.mod` 与 `main.go` 进行 Go 云函数构建。
-3. 在项目控制台绑定 **EdgeOne Makers PostgreSQL** 数据库，并执行 `db/migrations/001_init.sql`（以及 `002_seed_aster.sql`）。
-4. 在项目环境变量中配置：
-   - `EDGEONE_PG_URL`：PostgreSQL Data API 地址（如 `https://<host>/rest/v1`）
-   - `EDGEONE_PG_SECRET_KEY`：服务端 Secret Key（`sk_...`）
-   - `ADMIN_USERNAME` / `ADMIN_PASSWORD`：后台管理账号与强密码
-   - `JWT_SECRET`：随机密钥
-   - `SITE_URL`：你的博客域名（如 `https://blog.crzliang.cn`）
-5. 部署完成后访问 `/admin` 即可在线发布文章和管理全站数据。
+### 1. 初始化数据库
+在 **EdgeOne Makers PostgreSQL** 控制台的 SQL 编辑器中，依次执行：
+1. [`db/migrations/001_init.sql`](db/migrations/001_init.sql)（全量表结构、索引、PV/UV 原子 RPC 与 RLS 策略）
+2. （如已有旧表仅升级）[`db/migrations/002_settings_devices.sql`](db/migrations/002_settings_devices.sql)
+
+### 2. 关联仓库并配置构建
+在 EdgeOne Makers 控制台新建项目并关联本仓库：
+- **构建命令**：`npm run build`
+- **输出目录**：`dist`
+- 平台会自动识别 [`edgeone.json`](edgeone.json) 与 [`cloud-functions/api.go`](cloud-functions/api.go)（Framework 模式自动挂载至 `/api/*`）。
+
+### 3. 配置环境变量
+
+| 变量名 | 必填 | 说明 |
+| :--- | :---: | :--- |
+| `EDGEONE_PG_URL` | 是 | EdgeOne Makers PG Data API 地址，如 `https://<host>/rest/v1` |
+| `EDGEONE_PG_SECRET_KEY` | 是 | 服务端 Secret Key（`sk_...`，映射 `service_role`） |
+| `ADMIN_USERNAME` | 是 | 默认管理员用户名（后台修改前生效） |
+| `ADMIN_PASSWORD` | 是 | 默认管理员密码（后台清空自定义密码时自动回落） |
+| `JWT_SECRET` | 是 | 32 位以上随机密钥，用于签发会话、Cap、TOTP 与 WebAuthn 令牌 |
+| `SITE_URL` | 推荐 | 站点完整域名，用于 RSS 输出，如 `https://blog.crzliang.cn` |
+| `R2_ACCOUNT_ID` | 可选 | Cloudflare Account ID（或直接填 `R2_ENDPOINT`） |
+| `R2_BUCKET` | 可选 | Cloudflare R2 存储桶名称 |
+| `R2_ACCESS_KEY_ID` | 可选 | R2 S3 API Access Key ID |
+| `R2_SECRET_ACCESS_KEY` | 可选 | R2 S3 API Secret Access Key |
+| `R2_PUBLIC_URL` | 可选 | 留空或填 `/api/media` 走 EdgeOne CDN 代理加速（推荐）；也可填 R2 自定义域名 |
+
+### 4. 上线校验
+1. 访问 `https://<你的域名>/api/health`，确认返回 `pg_configured: true` 与 `r2_configured: true`。
+2. 访问 `https://<你的域名>/admin`，完成人机验证登录，在 **站点配置** 中完成站点信息、TOTP 两步验证与通行密钥绑定。
+
+---
+
+## 本地开发
+
+```bash
+# 1. 安装前端依赖并准备环境变量
+npm install
+cp .env.example .env
+
+# 2. 启动 Go 后端（本地默认监听 :9090，避免占用常用 9000 端口）
+npm run dev:api
+
+# 3. 新开终端启动 Vite 前端（:5173，自动代理 /api、/media、/rss.xml）
+npm run dev
+```
+
+### 运行测试与 EdgeOne 本地构建校验
+
+```bash
+go test -v ./...                 # Go 单元测试（Server / Cap / R2 / TOTP / WebAuthn）
+npm run build                    # TypeScript 类型检查 + Vite 生产构建
+npx edgeone@latest makers build  # 完整模拟 EdgeOne Makers 云端构建
+```
+
+---
+
+## 数据迁移工具
+
+项目内置了从静态博客 **Aster** 与 **Kestrel** 平滑迁移的工具：
+
+- **全量数据迁移**：`npm run import:aster -- --api`（导入文章、观影、游戏、友链、出行路线、关于页与设备卡片）
+- **静态图床与文章配图迁移至 R2**：`go run ./scripts/migrate_r2` 与 `go run ./scripts/migrate_post_images`
+- **Kestrel 历史计数同步**：在已部署的白名单域名下访问 `/admin/settings`，点击「立即从 Kestrel 同步」即可一键导入全站与单篇 PV / UV。
+
+---
+
+## 项目结构
+
+```text
+Ankaa/
+├── edgeone.json                     # EdgeOne Makers 构建、缓存头与 SPA 路由配置
+├── go.mod                           # Go 模块定义（标准库 + chi/v5）
+├── cloud-functions/
+│   └── api.go                       # EdgeOne Go Cloud Functions 入口（自动挂载 /api/*）
+├── internal/
+│   ├── auth/                        # HS256 JWT & 密码哈希
+│   ├── cap/                         # 原生 Cap.js SHA-256 PoW 挑战与验签
+│   ├── config/                      # 环境变量解析
+│   ├── model/                       # 数据模型
+│   ├── pgclient/                    # EdgeOne Makers PG (PostgREST) HTTP 客户端
+│   ├── r2/                          # 纯 Go AWS SigV4 / Cloudflare R2 客户端
+│   ├── server/                      # REST API、RSS、搜索、统计、媒体代理与后台接口
+│   ├── totp/                        # RFC 6238 TOTP 两步验证
+│   └── webauthn/                    # 纯 Go WebAuthn (ES256 / RS256) 通行密钥验签
+├── db/migrations/                   # PostgreSQL 幂等建表脚本
+├── scripts/                         # Aster 数据与 R2 图片迁移工具
+└── src/                             # React + TypeScript + Vite 前端与 Ankaa Studio 后台
+```
+
+---
+
+## License
+
+内容默认采用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 许可协议。
