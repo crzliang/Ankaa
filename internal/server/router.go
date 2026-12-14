@@ -1,13 +1,17 @@
 package server
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"ankaa-functions/internal/auth"
+	"ankaa-functions/internal/cache"
 	"ankaa-functions/internal/cap"
 	"ankaa-functions/internal/config"
 	"ankaa-functions/internal/pgclient"
@@ -21,6 +25,7 @@ type Server struct {
 	r2       *r2.Client
 	cap      *cap.Service
 	webauthn *webauthn.Service
+	cache    *cache.Store
 	mux      *http.ServeMux
 }
 
@@ -35,6 +40,7 @@ func NewHandlerWithClient(cfg config.Config, pg *pgclient.Client) http.Handler {
 		r2:       r2.New(cfg.R2Endpoint, cfg.R2Bucket, cfg.R2AccessKeyID, cfg.R2SecretKey, cfg.R2PublicURL),
 		cap:      cap.New(cfg.JWTSecret),
 		webauthn: webauthn.New(cfg.JWTSecret),
+		cache:    cache.New(256),
 		mux:      http.NewServeMux(),
 	}
 	s.registerRoutes()
@@ -44,30 +50,30 @@ func NewHandlerWithClient(cfg config.Config, pg *pgclient.Client) http.Handler {
 func (s *Server) registerRoutes() {
 	// Health & Overview
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
-	s.mux.HandleFunc("GET /api/overview", s.handleOverview)
+	s.mux.HandleFunc("GET /api/overview", s.cached(30*time.Second, s.handleOverview))
 
 	// Posts & Discovery
-	s.mux.HandleFunc("GET /api/posts", s.handleListPosts)
-	s.mux.HandleFunc("GET /api/posts/by-permalink", s.handleGetPostByPermalink)
+	s.mux.HandleFunc("GET /api/posts", s.cached(60*time.Second, s.handleListPosts))
+	s.mux.HandleFunc("GET /api/posts/by-permalink", s.cached(60*time.Second, s.handleGetPostByPermalink))
 	s.mux.HandleFunc("POST /api/posts/unlock", s.handleUnlockPost)
-	s.mux.HandleFunc("GET /api/posts/timeline", s.handleTimeline)
-	s.mux.HandleFunc("GET /api/categories", s.handleCategories)
-	s.mux.HandleFunc("GET /api/tags", s.handleTags)
+	s.mux.HandleFunc("GET /api/posts/timeline", s.cached(60*time.Second, s.handleTimeline))
+	s.mux.HandleFunc("GET /api/categories", s.cached(60*time.Second, s.handleCategories))
+	s.mux.HandleFunc("GET /api/tags", s.cached(60*time.Second, s.handleTags))
 	s.mux.HandleFunc("GET /api/search", s.handleSearch)
-	s.mux.HandleFunc("GET /api/rss.xml", s.handleRSS)
+	s.mux.HandleFunc("GET /api/rss.xml", s.cached(5*time.Minute, s.handleRSS))
 
 	// Analytics (PV / UV)
 	s.mux.HandleFunc("POST /api/views", s.handleRecordView)
 	s.mux.HandleFunc("GET /api/views", s.handleGetViews)
 
 	// Collections (Movies, Games, Friends, Travel, Pages, Settings, Devices)
-	s.mux.HandleFunc("GET /api/movies", s.handleListMovies)
-	s.mux.HandleFunc("GET /api/games", s.handleListGames)
-	s.mux.HandleFunc("GET /api/friends", s.handleListFriends)
-	s.mux.HandleFunc("GET /api/travel", s.handleListTravel)
-	s.mux.HandleFunc("GET /api/pages/{slug}", s.handleGetPage)
-	s.mux.HandleFunc("GET /api/settings", s.handleGetSettings)
-	s.mux.HandleFunc("GET /api/devices", s.handleListDevices)
+	s.mux.HandleFunc("GET /api/movies", s.cached(2*time.Minute, s.handleListMovies))
+	s.mux.HandleFunc("GET /api/games", s.cached(2*time.Minute, s.handleListGames))
+	s.mux.HandleFunc("GET /api/friends", s.cached(2*time.Minute, s.handleListFriends))
+	s.mux.HandleFunc("GET /api/travel", s.cached(2*time.Minute, s.handleListTravel))
+	s.mux.HandleFunc("GET /api/pages/{slug}", s.cached(2*time.Minute, s.handleGetPage))
+	s.mux.HandleFunc("GET /api/settings", s.cached(60*time.Second, s.handleGetSettings))
+	s.mux.HandleFunc("GET /api/devices", s.cached(2*time.Minute, s.handleListDevices))
 	s.mux.HandleFunc("GET /api/media/{key...}", s.handleServeMedia)
 
 	// Cap PoW CAPTCHA
@@ -180,7 +186,56 @@ func (s *Server) requireAdmin(next http.HandlerFunc) http.HandlerFunc {
 			writeError(w, http.StatusUnauthorized, "invalid or expired token")
 			return
 		}
+		// Automatically invalidate public API cache on any admin write
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			s.cache.Clear()
+		}
 		next(w, r)
+	}
+}
+
+type responseRecorder struct {
+	header http.Header
+	code   int
+	buf    bytes.Buffer
+}
+
+func (rr *responseRecorder) Header() http.Header         { return rr.header }
+func (rr *responseRecorder) WriteHeader(statusCode int)  { rr.code = statusCode }
+func (rr *responseRecorder) Write(b []byte) (int, error) { return rr.buf.Write(b) }
+
+func (s *Server) cached(ttl time.Duration, next http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		key := r.URL.RequestURI()
+		sec := int(ttl.Seconds())
+		cc := fmt.Sprintf("public, max-age=%d, s-maxage=%d, stale-while-revalidate=300", min(sec, 30), sec)
+
+		if entry, ok := s.cache.Get(key); ok {
+			if entry.ContentType != "" {
+				w.Header().Set("Content-Type", entry.ContentType)
+			}
+			w.Header().Set("Cache-Control", cc)
+			w.Header().Set("X-Cache", "HIT")
+			w.WriteHeader(http.StatusOK)
+			_, _ = w.Write(entry.Body)
+			return
+		}
+
+		rr := &responseRecorder{header: make(http.Header), code: http.StatusOK}
+		next(rr, r)
+
+		for k, vals := range rr.header {
+			for _, v := range vals {
+				w.Header().Add(k, v)
+			}
+		}
+		if rr.code == http.StatusOK {
+			s.cache.Set(key, rr.buf.Bytes(), rr.header.Get("Content-Type"), ttl)
+			w.Header().Set("Cache-Control", cc)
+			w.Header().Set("X-Cache", "MISS")
+		}
+		w.WriteHeader(rr.code)
+		_, _ = w.Write(rr.buf.Bytes())
 	}
 }
 

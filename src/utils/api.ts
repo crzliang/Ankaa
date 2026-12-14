@@ -217,7 +217,32 @@ export function setAdminToken(token: string | null) {
 	} catch {}
 }
 
+const publicCache = new Map<string, { data: any; ts: number }>();
+const PUBLIC_CACHE_TTL = 60_000;
+
+export function clearPublicCache() {
+	publicCache.clear();
+}
+
+function isCacheablePublicGet(path: string, method: string): boolean {
+	if (method !== 'GET') return false;
+	if (path.startsWith('/api/admin') || path.startsWith('/api/views') || path.startsWith('/api/search')) {
+		return false;
+	}
+	return path.startsWith('/api/');
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+	const method = (init?.method || 'GET').toUpperCase();
+	const cacheable = isCacheablePublicGet(path, method);
+
+	if (cacheable) {
+		const hit = publicCache.get(path);
+		if (hit && Date.now() - hit.ts < PUBLIC_CACHE_TTL) {
+			return hit.data as T;
+		}
+	}
+
 	const headers = new Headers(init?.headers);
 	if (!headers.has('Content-Type') && init?.body) {
 		headers.set('Content-Type', 'application/json');
@@ -242,6 +267,14 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 	if (!res.ok) {
 		throw new Error(data?.error || `请求失败 (${res.status})`);
 	}
+
+	if (cacheable) {
+		if (publicCache.size > 120) publicCache.clear();
+		publicCache.set(path, { data, ts: Date.now() });
+	} else if (method !== 'GET' && path.startsWith('/api/admin')) {
+		publicCache.clear();
+	}
+
 	return data as T;
 }
 
