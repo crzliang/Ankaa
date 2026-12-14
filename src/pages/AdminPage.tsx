@@ -765,7 +765,6 @@ export function AdminPage() {
 							<span className="adm-nav-dot" />
 							文章
 						</span>
-						<span className="adm-nav-count">{posts.length}</span>
 					</button>
 					<button
 						type="button"
@@ -776,7 +775,6 @@ export function AdminPage() {
 							<span className="adm-nav-dot" />
 							媒体库
 						</span>
-						<span className="adm-nav-count">{mediaItems.length}</span>
 					</button>
 
 					<div className="adm-nav-group-label">合集与页面</div>
@@ -789,7 +787,6 @@ export function AdminPage() {
 							<span className="adm-nav-dot" />
 							观影
 						</span>
-						<span className="adm-nav-count">{movies.length}</span>
 					</button>
 					<button
 						type="button"
@@ -800,7 +797,6 @@ export function AdminPage() {
 							<span className="adm-nav-dot" />
 							游戏
 						</span>
-						<span className="adm-nav-count">{games.length}</span>
 					</button>
 					<button
 						type="button"
@@ -811,7 +807,6 @@ export function AdminPage() {
 							<span className="adm-nav-dot" />
 							出行
 						</span>
-						<span className="adm-nav-count">{routes.length}</span>
 					</button>
 					<button
 						type="button"
@@ -822,7 +817,6 @@ export function AdminPage() {
 							<span className="adm-nav-dot" />
 							友链
 						</span>
-						<span className="adm-nav-count">{totalFriends}</span>
 					</button>
 					<button
 						type="button"
@@ -845,7 +839,6 @@ export function AdminPage() {
 							<span className="adm-nav-dot" />
 							设备管理
 						</span>
-						<span className="adm-nav-count">{devices.length}</span>
 					</button>
 					<button
 						type="button"
@@ -856,7 +849,6 @@ export function AdminPage() {
 							<span className="adm-nav-dot" />
 							联系方式
 						</span>
-						<span className="adm-nav-count">{socialsForm.filter((s) => s.href.trim()).length}</span>
 					</button>
 					<button
 						type="button"
