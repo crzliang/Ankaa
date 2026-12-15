@@ -415,41 +415,65 @@ button {
 }
 
 .post-item-link {
-	display: grid;
-	grid-template-columns: 6.5rem minmax(0, 1fr);
-	gap: 0 1.25rem;
-	align-items: baseline;
-	padding: 1rem 0 1.05rem;
+	display: flex;
+	flex-direction: column;
+	padding: 1.2rem 0 1.25rem;
 	color: inherit;
-}
-
-.post-date {
-	font-family: var(--font-mono);
-	font-size: 0.75rem;
-	line-height: 1.7;
-	letter-spacing: 0.01em;
-	white-space: nowrap;
-	color: var(--ink-soft);
-	font-variant-numeric: tabular-nums;
-}
-
-.post-body {
-	min-width: 0;
 }
 
 .post-title {
 	display: block;
 	font-family: var(--font-heading);
-	font-size: 1.0625rem;
+	font-size: 1.1875rem;
 	font-weight: 600;
-	line-height: 1.5;
+	line-height: 1.45;
 	letter-spacing: -0.01em;
 	color: var(--ink);
 }
 
+.post-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.45rem;
+	margin-top: 0.35rem;
+	font-family: var(--font-mono);
+	font-size: 0.75rem;
+	line-height: 1.6;
+	color: var(--ink-soft);
+}
+
+.post-date {
+	letter-spacing: 0.01em;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.post-meta-sep {
+	color: var(--line-strong);
+}
+
+.post-cat {
+	color: var(--ink-soft);
+}
+
+.post-tags {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.post-tag {
+	color: var(--ink-faint);
+}
+
 .post-summary {
-	display: block;
-	margin-top: 0.2rem;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	margin-top: 0.45rem;
 	font-size: 0.9375rem;
 	line-height: 1.7;
 	color: var(--ink-soft);
@@ -460,7 +484,7 @@ button {
 	text-decoration: underline;
 	text-decoration-color: var(--accent);
 	text-decoration-thickness: 1px;
-	text-underline-offset: 0.18em;
+	text-underline-offset: 0.2em;
 }
 
 .empty {
@@ -809,11 +833,14 @@ html .code-wrapper .cl span {
 	}
 
 	.post-item-link {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0.15rem;
+		padding: 1rem 0 1.05rem;
 	}
 
-	.post-date {
+	.post-title {
+		font-size: 1.0625rem;
+	}
+
+	.post-meta {
 		font-size: 0.6875rem;
 	}
 }

@@ -1,11 +1,13 @@
 package server
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 	"math"
 	"net/http"
 	"net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -18,6 +20,75 @@ import (
 
 const postSummaryColumns = "id,title,permalink,description,category,tags,published_at,updated_at,draft,pin,ai,ai_note,password_hash,views"
 const postFullColumns = "id,title,permalink,description,content,category,tags,published_at,updated_at,draft,pin,ai,ai_note,password_hash,views"
+
+var (
+	reCodeFence   = regexp.MustCompile("(?s)```.*?```")
+	reImage       = regexp.MustCompile(`!\[[^\]]*\]\([^)]*\)`)
+	reLink        = regexp.MustCompile(`\[([^\]]+)\]\([^)]*\)`)
+	reHTMLTag     = regexp.MustCompile(`<[^>]+>`)
+	reAdmonition  = regexp.MustCompile(`(?m)^:{3,}.*$`)
+	reHeadingLine = regexp.MustCompile(`(?m)^#{1,6}\s+`)
+	reQuoteOrList = regexp.MustCompile(`(?m)^\s*([>*+-]|\d+\.)\s+`)
+	reInlineMark  = regexp.MustCompile("[`*_~]+")
+	reWhitespace  = regexp.MustCompile(`\s+`)
+)
+
+func extractExcerpt(md string, maxRunes int) string {
+	s := reCodeFence.ReplaceAllString(md, " ")
+	s = reAdmonition.ReplaceAllString(s, " ")
+	s = reImage.ReplaceAllString(s, " ")
+	s = reLink.ReplaceAllString(s, "$1")
+	s = reHTMLTag.ReplaceAllString(s, " ")
+	s = reHeadingLine.ReplaceAllString(s, "")
+	s = reQuoteOrList.ReplaceAllString(s, "")
+	s = reInlineMark.ReplaceAllString(s, "")
+	s = strings.TrimSpace(reWhitespace.ReplaceAllString(s, " "))
+	if s == "" {
+		return ""
+	}
+	runes := []rune(s)
+	if len(runes) <= maxRunes {
+		return s
+	}
+	return string(runes[:maxRunes]) + "..."
+}
+
+func (s *Server) fillMissingDescriptions(ctx context.Context, items []model.Post) {
+	var missingIDs []string
+	for i := range items {
+		if strings.TrimSpace(items[i].Description) == "" {
+			if items[i].Encrypted {
+				items[i].Description = "此文章已加密..."
+			} else {
+				missingIDs = append(missingIDs, strconv.FormatInt(items[i].ID, 10))
+			}
+		}
+	}
+	if len(missingIDs) == 0 {
+		return
+	}
+	q := url.Values{}
+	q.Set("select", "id,content")
+	q.Set("id", "in.("+strings.Join(missingIDs, ",")+")")
+	var rows []struct {
+		ID      int64  `json:"id"`
+		Content string `json:"content"`
+	}
+	if err := s.pg.Select(ctx, "posts", q, &rows); err != nil {
+		return
+	}
+	contentByID := make(map[int64]string, len(rows))
+	for _, r := range rows {
+		contentByID[r.ID] = r.Content
+	}
+	for i := range items {
+		if strings.TrimSpace(items[i].Description) == "" && !items[i].Encrypted {
+			if c, ok := contentByID[items[i].ID]; ok {
+				items[i].Description = extractExcerpt(c, 20)
+			}
+		}
+	}
+}
 
 func normalizePermalink(p string) string {
 	p = strings.TrimSpace(p)
@@ -112,6 +183,7 @@ func (s *Server) handleHome(w http.ResponseWriter, r *http.Request) {
 	for _, p := range raw[:end] {
 		pageItems = append(pageItems, p.ToPublic(false))
 	}
+	s.fillMissingDescriptions(ctx, pageItems)
 	totalPages := int(math.Ceil(float64(total) / float64(limit)))
 	if totalPages < 1 {
 		totalPages = 1
@@ -236,6 +308,7 @@ func (s *Server) handleListPosts(w http.ResponseWriter, r *http.Request) {
 	for _, p := range raw[start:end] {
 		items = append(items, p.ToPublic(false))
 	}
+	s.fillMissingDescriptions(r.Context(), items)
 	totalPages := int(math.Ceil(float64(total) / float64(limit)))
 	if totalPages < 1 {
 		totalPages = 1
