@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { site as defaultSite } from '../data/site';
-import { api, hasPrefetchedHome, type SiteConfig, type SocialLink } from '../utils/api';
+import { api, hasPrefetchedHome, peekCache, type SiteConfig, type SocialLink } from '../utils/api';
 
 const DEFAULT_CONFIG: SiteConfig = {
 	name: defaultSite.name,
@@ -31,8 +31,14 @@ const SiteContext = createContext<SiteContextValue>({
 });
 
 export function SiteProvider({ children }: { children: React.ReactNode }) {
-	const [siteConfig, setSiteConfig] = useState<SiteConfig>(DEFAULT_CONFIG);
-	const [socials, setSocials] = useState<SocialLink[]>(DEFAULT_SOCIALS);
+	const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => {
+		const cached = peekCache<{ site: SiteConfig; socials: SocialLink[] }>('/api/settings');
+		return cached?.site ? { ...DEFAULT_CONFIG, ...cached.site } : DEFAULT_CONFIG;
+	});
+	const [socials, setSocials] = useState<SocialLink[]>(() => {
+		const cached = peekCache<{ site: SiteConfig; socials: SocialLink[] }>('/api/settings');
+		return Array.isArray(cached?.socials) ? cached.socials : DEFAULT_SOCIALS;
+	});
 
 	const refreshSite = useCallback(async (fresh = false) => {
 		try {

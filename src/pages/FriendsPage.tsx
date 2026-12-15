@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Layout } from '../components/Layout';
-import { api, type FriendGroup } from '../utils/api';
+import { api, peekCache, type FriendGroup } from '../utils/api';
 
 function hostOf(url: string): string {
 	try {
@@ -20,15 +20,24 @@ function initialOf(name: string): string {
 }
 
 export function FriendsPage() {
-	const [groups, setGroups] = useState<FriendGroup[]>([]);
-	const [loading, setLoading] = useState(true);
+	const cached = peekCache<{ groups: FriendGroup[] }>('/api/friends');
+	const [groups, setGroups] = useState<FriendGroup[]>(() => cached?.groups || []);
+	const [loading, setLoading] = useState(() => !cached);
 
 	useEffect(() => {
+		let cancelled = false;
 		api
 			.friends()
-			.then((res) => setGroups(res.groups || []))
+			.then((res) => {
+				if (!cancelled) setGroups(res.groups || []);
+			})
 			.catch(() => {})
-			.finally(() => setLoading(false));
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, []);
 
 	const total = groups.reduce((sum, g) => sum + (g.links?.length || 0), 0);

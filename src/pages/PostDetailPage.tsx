@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { AiBadge, PinBadge } from '../components/Badges';
-import { api, type PostDetailResponse } from '../utils/api';
+import { api, peekCache, type PostDetailResponse } from '../utils/api';
 import { estimateReading, formatDateYMD } from '../utils/date';
 import { renderMarkdown } from '../utils/markdown';
 
@@ -10,19 +10,27 @@ export function PostDetailPage() {
 	const location = useLocation();
 	const permalink = location.pathname.endsWith('/') ? location.pathname : `${location.pathname}/`;
 
-	const [data, setData] = useState<PostDetailResponse | null>(null);
+	const cacheKey = `/api/posts/by-permalink?permalink=${encodeURIComponent(permalink)}`;
+	const initialData = peekCache<PostDetailResponse>(cacheKey);
+	const [data, setData] = useState<PostDetailResponse | null>(initialData);
 	const [unlockedContent, setUnlockedContent] = useState<string | null>(null);
 	const [password, setPassword] = useState('');
 	const [unlockError, setUnlockError] = useState('');
 	const [unlocking, setUnlocking] = useState(false);
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(!initialData);
 	const [error, setError] = useState('');
 	const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 	const proseRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		let cancelled = false;
-		setLoading(true);
+		const cached = peekCache<PostDetailResponse>(cacheKey);
+		if (cached) {
+			setData(cached);
+			setLoading(false);
+		} else {
+			setLoading(true);
+		}
 		setError('');
 		setUnlockedContent(null);
 		setPassword('');
@@ -33,7 +41,7 @@ export function PostDetailPage() {
 				if (!cancelled) setData(res);
 			})
 			.catch((e) => {
-				if (!cancelled) setError(e.message || '文章不存在');
+				if (!cancelled && !cached) setError(e.message || '文章不存在');
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);
@@ -41,7 +49,7 @@ export function PostDetailPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [permalink]);
+	}, [permalink, cacheKey]);
 
 	const rawContent = unlockedContent ?? data?.post.content ?? '';
 	const isLocked = Boolean(data?.post.encrypted && unlockedContent === null);

@@ -5,21 +5,34 @@ import { PostCard } from '../components/PostCard';
 import { Pagination } from '../components/Pagination';
 import { SocialLinks } from '../components/SocialLinks';
 import { useSite } from '../context/SiteContext';
-import { api, type Overview, type PostListResponse } from '../utils/api';
+import { api, peekCache, type HomeBootstrap, type Overview, type PostListResponse } from '../utils/api';
 
 export function HomePage() {
 	const { siteConfig } = useSite();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const page = Math.max(1, Number(searchParams.get('page')) || 1);
 
-	const [overview, setOverview] = useState<Overview | null>(null);
-	const [list, setList] = useState<PostListResponse | null>(null);
-	const [loading, setLoading] = useState(true);
+	const cachedHome = page === 1 ? peekCache<HomeBootstrap>('/api/home') : null;
+	const [overview, setOverview] = useState<Overview | null>(
+		() => cachedHome?.overview ?? peekCache<Overview>('/api/overview'),
+	);
+	const [list, setList] = useState<PostListResponse | null>(() => cachedHome?.posts ?? null);
+	const [loading, setLoading] = useState(() => !cachedHome?.posts);
 	const [error, setError] = useState('');
 
 	useEffect(() => {
 		let cancelled = false;
-		setLoading(true);
+		const limit = siteConfig.posts_per_page || 10;
+		const initial =
+			page === 1
+				? peekCache<HomeBootstrap>('/api/home')?.posts ?? null
+				: peekCache<PostListResponse>(`/api/posts?page=${page}&limit=${limit}`);
+		if (initial) {
+			setList(initial);
+			setLoading(false);
+		} else {
+			setLoading(true);
+		}
 		setError('');
 
 		if (page === 1) {
@@ -31,7 +44,7 @@ export function HomePage() {
 					setList(data.posts);
 				})
 				.catch((e) => {
-					if (!cancelled) setError(e.message || '加载失败');
+					if (!cancelled && !initial) setError(e.message || '加载失败');
 				})
 				.finally(() => {
 					if (!cancelled) setLoading(false);
@@ -46,12 +59,12 @@ export function HomePage() {
 		}).catch(() => {});
 
 		api
-			.posts({ page, limit: siteConfig.posts_per_page || 10 })
+			.posts({ page, limit })
 			.then((res) => {
 				if (!cancelled) setList(res);
 			})
 			.catch((e) => {
-				if (!cancelled) setError(e.message || '加载失败');
+				if (!cancelled && !initial) setError(e.message || '加载失败');
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);

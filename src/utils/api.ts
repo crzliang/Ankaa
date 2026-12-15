@@ -231,9 +231,50 @@ export function setAdminToken(token: string | null) {
 
 const publicCache = new Map<string, { data: any; ts: number }>();
 const PUBLIC_CACHE_TTL = 60_000;
+const STORAGE_CACHE_PREFIX = 'ankaa-swr:';
+const STORAGE_MAX_AGE = 24 * 60 * 60 * 1000; // 24h
+
+function writeStorageCache(path: string, data: any, ts: number) {
+	try {
+		const raw = JSON.stringify({ data, ts });
+		if (raw.length > 200_000) return; // skip huge payloads
+		localStorage.setItem(STORAGE_CACHE_PREFIX + path, raw);
+	} catch {
+		// Quota exceeded: prune old ankaa-swr entries once
+		try {
+			for (let i = localStorage.length - 1; i >= 0; i--) {
+				const k = localStorage.key(i);
+				if (k && k.startsWith(STORAGE_CACHE_PREFIX)) localStorage.removeItem(k);
+			}
+		} catch {}
+	}
+}
+
+export function peekCache<T>(path: string): T | null {
+	const mem = publicCache.get(path);
+	if (mem) return mem.data as T;
+	try {
+		const raw = localStorage.getItem(STORAGE_CACHE_PREFIX + path);
+		if (!raw) return null;
+		const parsed = JSON.parse(raw) as { data: T; ts: number };
+		if (!parsed || typeof parsed.ts !== 'number' || Date.now() - parsed.ts > STORAGE_MAX_AGE) {
+			localStorage.removeItem(STORAGE_CACHE_PREFIX + path);
+			return null;
+		}
+		return parsed.data;
+	} catch {
+		return null;
+	}
+}
 
 export function clearPublicCache() {
 	publicCache.clear();
+	try {
+		for (let i = localStorage.length - 1; i >= 0; i--) {
+			const k = localStorage.key(i);
+			if (k && k.startsWith(STORAGE_CACHE_PREFIX)) localStorage.removeItem(k);
+		}
+	} catch {}
 }
 
 function isCacheablePublicGet(path: string, method: string): boolean {
@@ -292,9 +333,11 @@ async function request<T>(path: string, init?: RequestInit & { fresh?: boolean }
 
 	if (cacheable) {
 		if (publicCache.size > 120) publicCache.clear();
-		publicCache.set(path, { data, ts: Date.now() });
+		const now = Date.now();
+		publicCache.set(path, { data, ts: now });
+		writeStorageCache(path, data, now);
 	} else if (method !== 'GET' && path.startsWith('/api/admin')) {
-		publicCache.clear();
+		clearPublicCache();
 	}
 
 	return data as T;
@@ -305,11 +348,20 @@ let homeInFlight: Promise<HomeBootstrap> | null = null;
 function primeHomeCaches(data: HomeBootstrap) {
 	const now = Date.now();
 	publicCache.set('/api/home', { data, ts: now });
-	if (data.settings) publicCache.set('/api/settings', { data: data.settings, ts: now });
-	if (data.overview) publicCache.set('/api/overview', { data: data.overview, ts: now });
+	writeStorageCache('/api/home', data, now);
+	if (data.settings) {
+		publicCache.set('/api/settings', { data: data.settings, ts: now });
+		writeStorageCache('/api/settings', data.settings, now);
+	}
+	if (data.overview) {
+		publicCache.set('/api/overview', { data: data.overview, ts: now });
+		writeStorageCache('/api/overview', data.overview, now);
+	}
 	if (data.posts) {
 		const limit = data.posts.limit || 10;
-		publicCache.set(`/api/posts?page=1&limit=${limit}`, { data: data.posts, ts: now });
+		const key = `/api/posts?page=1&limit=${limit}`;
+		publicCache.set(key, { data: data.posts, ts: now });
+		writeStorageCache(key, data.posts, now);
 	}
 }
 

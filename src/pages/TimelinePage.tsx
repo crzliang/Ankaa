@@ -2,19 +2,29 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { PinBadge } from '../components/Badges';
-import { api, type Post } from '../utils/api';
+import { api, peekCache, type Post } from '../utils/api';
 import { formatDateMD, getYearCST } from '../utils/date';
+import { prefetchPost } from '../utils/prefetch';
 
 export function TimelinePage() {
-	const [posts, setPosts] = useState<Post[]>([]);
-	const [loading, setLoading] = useState(true);
+	const cached = peekCache<{ items: Post[] }>('/api/posts/timeline');
+	const [posts, setPosts] = useState<Post[]>(() => cached?.items || []);
+	const [loading, setLoading] = useState(() => !cached);
 
 	useEffect(() => {
+		let cancelled = false;
 		api
 			.timeline()
-			.then((res) => setPosts(res.items || []))
+			.then((res) => {
+				if (!cancelled) setPosts(res.items || []);
+			})
 			.catch(() => {})
-			.finally(() => setLoading(false));
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, []);
 
 	const groups = useMemo(() => {
@@ -49,7 +59,7 @@ export function TimelinePage() {
 						<ul className="timeline-list">
 							{items.map((post) => (
 								<li key={post.id} className="timeline-row">
-									<Link to={post.permalink}>
+									<Link to={post.permalink} onMouseEnter={() => prefetchPost(post.permalink)}>
 										<span className="timeline-date">{formatDateMD(post.published_at)}</span>
 										<span className="timeline-title">
 											{post.pin > 0 && <PinBadge />}

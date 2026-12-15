@@ -2,12 +2,18 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import type { Post } from '../utils/api';
 import { formatDateYMD } from '../utils/date';
+import { prefetchPost } from '../utils/prefetch';
 import { PinBadge } from './Badges';
 
 export function PostCard({ post }: { post: Post }) {
 	return (
 		<li className="post-item">
-			<Link className="post-item-link" to={post.permalink}>
+			<Link
+				className="post-item-link"
+				to={post.permalink}
+				onMouseEnter={() => prefetchPost(post.permalink)}
+				onFocus={() => prefetchPost(post.permalink)}
+			>
 				<time className="post-date" dateTime={post.published_at}>
 					{formatDateYMD(post.published_at)}
 				</time>

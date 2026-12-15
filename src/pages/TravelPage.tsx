@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Layout } from '../components/Layout';
-import { api, type TravelYearGroup } from '../utils/api';
+import { api, peekCache, type TravelYearGroup } from '../utils/api';
 import {
 	buildTravelViews,
 	MAP_HEIGHT,
@@ -10,22 +10,30 @@ import {
 } from '../utils/travel';
 
 export function TravelPage() {
-	const [years, setYears] = useState<TravelYearGroup[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [activeYear, setActiveYear] = useState<number>(0);
+	const cached = peekCache<{ years: TravelYearGroup[] }>('/api/travel');
+	const [years, setYears] = useState<TravelYearGroup[]>(() => cached?.years || []);
+	const [loading, setLoading] = useState(() => !cached);
+	const [activeYear, setActiveYear] = useState<number>(() => cached?.years?.[0]?.year ?? 0);
 	const [activeScope, setActiveScope] = useState<string>('china');
 	const [hovered, setHovered] = useState<ProjectedSegment | null>(null);
 
 	useEffect(() => {
+		let cancelled = false;
 		api
 			.travel()
 			.then((res) => {
+				if (cancelled) return;
 				const list = res.years || [];
 				setYears(list);
-				if (list.length > 0) setActiveYear(list[0].year);
+				if (list.length > 0) setActiveYear((prev) => prev || list[0].year);
 			})
 			.catch(() => {})
-			.finally(() => setLoading(false));
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, []);
 
 	const views = useMemo(() => buildTravelViews(years), [years]);

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Layout } from '../components/Layout';
-import { api, type Game } from '../utils/api';
+import { api, peekCache, type Game } from '../utils/api';
 
 function coverUrl(game: Game): string {
 	if (game.cover) return game.cover;
@@ -8,15 +8,24 @@ function coverUrl(game: Game): string {
 }
 
 export function GamesPage() {
-	const [games, setGames] = useState<Game[]>([]);
-	const [loading, setLoading] = useState(true);
+	const cached = peekCache<{ items: Game[] }>('/api/games');
+	const [games, setGames] = useState<Game[]>(() => cached?.items || []);
+	const [loading, setLoading] = useState(() => !cached);
 
 	useEffect(() => {
+		let cancelled = false;
 		api
 			.games()
-			.then((res) => setGames(res.items || []))
+			.then((res) => {
+				if (!cancelled) setGames(res.items || []);
+			})
 			.catch(() => {})
-			.finally(() => setLoading(false));
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, []);
 
 	const totalHours = games.reduce((sum, g) => sum + Number(g.hours || 0), 0);

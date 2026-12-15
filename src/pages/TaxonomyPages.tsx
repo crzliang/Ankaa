@@ -2,14 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { PostCard } from '../components/PostCard';
-import { api, type Post, type TaxonomyItem } from '../utils/api';
+import { api, peekCache, type Post, type TaxonomyItem } from '../utils/api';
 
 export function CategoriesPage() {
 	const { category } = useParams();
 	const active = category ? decodeURIComponent(category) : '';
-	const [items, setItems] = useState<TaxonomyItem[]>([]);
+	const [items, setItems] = useState<TaxonomyItem[]>(
+		() => peekCache<{ items: TaxonomyItem[] }>('/api/categories')?.items || [],
+	);
 	const [posts, setPosts] = useState<Post[]>([]);
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
 		api.categories().then((res) => setItems(res.items || [])).catch(() => {});
@@ -86,9 +88,11 @@ export function CategoriesPage() {
 export function TagsPage() {
 	const { tag } = useParams();
 	const active = tag ? decodeURIComponent(tag) : '';
-	const [items, setItems] = useState<TaxonomyItem[]>([]);
+	const [items, setItems] = useState<TaxonomyItem[]>(
+		() => peekCache<{ items: TaxonomyItem[] }>('/api/tags')?.items || [],
+	);
 	const [posts, setPosts] = useState<Post[]>([]);
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
 		api.tags().then((res) => setItems(res.items || [])).catch(() => {});

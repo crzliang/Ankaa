@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { site } from '../data/site';
 import { useSite } from '../context/SiteContext';
 import { api, type ViewStats } from '../utils/api';
+import { prefetchNavTarget } from '../utils/prefetch';
 import { LicenseNotice } from './Badges';
 import { SearchModal } from './SearchModal';
 
@@ -107,7 +108,12 @@ export function Layout({ children, title, width = 'reading' }: Props) {
 						<ul className="nav-list">
 							{site.nav.map((item) => (
 								<li key={item.href}>
-									<Link to={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
+									<Link
+										to={item.href}
+										aria-current={isActive(item.href) ? 'page' : undefined}
+										onMouseEnter={() => prefetchNavTarget(item.href)}
+										onFocus={() => prefetchNavTarget(item.href)}
+									>
 										{item.label}
 									</Link>
 								</li>

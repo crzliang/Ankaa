@@ -1,19 +1,28 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Layout } from '../components/Layout';
-import { api, type Movie } from '../utils/api';
+import { api, peekCache, type Movie } from '../utils/api';
 
 export function MoviesPage() {
-	const [movies, setMovies] = useState<Movie[]>([]);
-	const [loading, setLoading] = useState(true);
+	const cached = peekCache<{ items: Movie[] }>('/api/movies');
+	const [movies, setMovies] = useState<Movie[]>(() => cached?.items || []);
+	const [loading, setLoading] = useState(() => !cached);
 	const [filter, setFilter] = useState('all');
 	const [sortBy, setSortBy] = useState<'watched' | 'rating' | 'year'>('watched');
 
 	useEffect(() => {
+		let cancelled = false;
 		api
 			.movies()
-			.then((res) => setMovies(res.items || []))
+			.then((res) => {
+				if (!cancelled) setMovies(res.items || []);
+			})
 			.catch(() => {})
-			.finally(() => setLoading(false));
+			.finally(() => {
+				if (!cancelled) setLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, []);
 
 	const watchedMovies = useMemo(() => movies.filter((m) => m.status !== 'watchlist'), [movies]);

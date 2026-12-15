@@ -1,29 +1,42 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Layout } from '../components/Layout';
-import { api, type Device, type PageContent } from '../utils/api';
+import { api, peekCache, type Device, type PageContent } from '../utils/api';
 import { renderAnsiToHtml } from '../utils/ansi';
 import { renderMarkdown } from '../utils/markdown';
 
 export function AboutPage() {
-	const [page, setPage] = useState<PageContent | null>(null);
-	const [devices, setDevices] = useState<Device[]>([]);
+	const [page, setPage] = useState<PageContent | null>(() => peekCache<PageContent>('/api/pages/about'));
+	const [devices, setDevices] = useState<Device[]>(
+		() => peekCache<{ items: Device[] }>('/api/devices')?.items || [],
+	);
 
 	useEffect(() => {
+		let cancelled = false;
 		api
 			.page('about')
-			.then(setPage)
+			.then((p) => {
+				if (!cancelled) setPage(p);
+			})
 			.catch(() => {
-				setPage({
-					slug: 'about',
-					title: '关于',
-					description: '一点自我介绍',
-					content: '欢迎来到我的博客。你可以在后台「关于页」中编辑此段介绍。',
-				});
+				if (cancelled) return;
+				setPage((prev) =>
+					prev ?? {
+						slug: 'about',
+						title: '关于',
+						description: '一点自我介绍',
+						content: '欢迎来到我的博客。你可以在后台「关于页」中编辑此段介绍。',
+					},
+				);
 			});
 		api
 			.devices()
-			.then((res) => setDevices(res.items || []))
-			.catch(() => setDevices([]));
+			.then((res) => {
+				if (!cancelled) setDevices(res.items || []);
+			})
+			.catch(() => {});
+		return () => {
+			cancelled = true;
+		};
 	}, []);
 
 	const rendered = useMemo(() => renderMarkdown(page?.content || ''), [page?.content]);
