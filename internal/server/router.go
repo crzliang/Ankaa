@@ -50,31 +50,31 @@ func NewHandlerWithClient(cfg config.Config, pg *pgclient.Client) http.Handler {
 func (s *Server) registerRoutes() {
 	// Health & Overview
 	s.mux.HandleFunc("GET /api/health", s.handleHealth)
-	s.mux.HandleFunc("GET /api/home", s.cached(30*time.Minute, s.handleHome))
-	s.mux.HandleFunc("GET /api/overview", s.cached(10*time.Minute, s.handleOverview))
+	s.mux.HandleFunc("GET /api/home", s.cached(2*time.Minute, s.handleHome))
+	s.mux.HandleFunc("GET /api/overview", s.cached(2*time.Minute, s.handleOverview))
 
 	// Posts & Discovery
-	s.mux.HandleFunc("GET /api/posts", s.cached(30*time.Minute, s.handleListPosts))
-	s.mux.HandleFunc("GET /api/posts/by-permalink", s.cached(30*time.Minute, s.handleGetPostByPermalink))
+	s.mux.HandleFunc("GET /api/posts", s.cached(2*time.Minute, s.handleListPosts))
+	s.mux.HandleFunc("GET /api/posts/by-permalink", s.cached(2*time.Minute, s.handleGetPostByPermalink))
 	s.mux.HandleFunc("POST /api/posts/unlock", s.handleUnlockPost)
-	s.mux.HandleFunc("GET /api/posts/timeline", s.cached(30*time.Minute, s.handleTimeline))
-	s.mux.HandleFunc("GET /api/categories", s.cached(30*time.Minute, s.handleCategories))
-	s.mux.HandleFunc("GET /api/tags", s.cached(30*time.Minute, s.handleTags))
+	s.mux.HandleFunc("GET /api/posts/timeline", s.cached(2*time.Minute, s.handleTimeline))
+	s.mux.HandleFunc("GET /api/categories", s.cached(2*time.Minute, s.handleCategories))
+	s.mux.HandleFunc("GET /api/tags", s.cached(2*time.Minute, s.handleTags))
 	s.mux.HandleFunc("GET /api/search", s.handleSearch)
-	s.mux.HandleFunc("GET /api/rss.xml", s.cached(60*time.Minute, s.handleRSS))
+	s.mux.HandleFunc("GET /api/rss.xml", s.cached(10*time.Minute, s.handleRSS))
 
 	// Analytics (PV / UV)
 	s.mux.HandleFunc("POST /api/views", s.handleRecordView)
 	s.mux.HandleFunc("GET /api/views", s.handleGetViews)
 
 	// Collections (Movies, Games, Friends, Travel, Pages, Settings, Devices)
-	s.mux.HandleFunc("GET /api/movies", s.cached(60*time.Minute, s.handleListMovies))
-	s.mux.HandleFunc("GET /api/games", s.cached(60*time.Minute, s.handleListGames))
-	s.mux.HandleFunc("GET /api/friends", s.cached(60*time.Minute, s.handleListFriends))
-	s.mux.HandleFunc("GET /api/travel", s.cached(60*time.Minute, s.handleListTravel))
-	s.mux.HandleFunc("GET /api/pages/{slug}", s.cached(60*time.Minute, s.handleGetPage))
-	s.mux.HandleFunc("GET /api/settings", s.cached(30*time.Minute, s.handleGetSettings))
-	s.mux.HandleFunc("GET /api/devices", s.cached(60*time.Minute, s.handleListDevices))
+	s.mux.HandleFunc("GET /api/movies", s.cached(5*time.Minute, s.handleListMovies))
+	s.mux.HandleFunc("GET /api/games", s.cached(5*time.Minute, s.handleListGames))
+	s.mux.HandleFunc("GET /api/friends", s.cached(5*time.Minute, s.handleListFriends))
+	s.mux.HandleFunc("GET /api/travel", s.cached(5*time.Minute, s.handleListTravel))
+	s.mux.HandleFunc("GET /api/pages/{slug}", s.cached(5*time.Minute, s.handleGetPage))
+	s.mux.HandleFunc("GET /api/settings", s.cached(2*time.Minute, s.handleGetSettings))
+	s.mux.HandleFunc("GET /api/devices", s.cached(5*time.Minute, s.handleListDevices))
 	s.mux.HandleFunc("GET /api/media/{key...}", s.handleServeMedia)
 
 	// Cap PoW CAPTCHA
@@ -217,7 +217,7 @@ func (s *Server) cached(ttl time.Duration, next http.HandlerFunc) http.HandlerFu
 
 		key := r.URL.RequestURI()
 		sec := int(ttl.Seconds())
-		cc := fmt.Sprintf("public, max-age=0, s-maxage=%d, stale-while-revalidate=86400", sec)
+		cc := fmt.Sprintf("public, max-age=0, s-maxage=%d, stale-while-revalidate=3600", sec)
 
 		if entry, ok := s.cache.Get(key); ok {
 			if entry.ContentType != "" {

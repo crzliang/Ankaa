@@ -234,6 +234,22 @@ const inFlight = new Map<string, Promise<any>>();
 const PUBLIC_CACHE_TTL = 60_000;
 const STORAGE_CACHE_PREFIX = 'ankaa-swr:';
 const STORAGE_MAX_AGE = 24 * 60 * 60 * 1000; // 24h
+const ADMIN_MUTATION_KEY = 'ankaa-admin-mutated-at';
+const ADMIN_BYPASS_WINDOW = 10 * 60 * 1000; // 10 min: admin's own browser bypasses EdgeOne CDN after edits
+
+function getAdminBypassStamp(): number {
+	try {
+		const raw = Number(localStorage.getItem(ADMIN_MUTATION_KEY) || 0);
+		if (raw > 0 && Date.now() - raw < ADMIN_BYPASS_WINDOW) return raw;
+	} catch {}
+	return 0;
+}
+
+function markAdminMutation() {
+	try {
+		localStorage.setItem(ADMIN_MUTATION_KEY, String(Date.now()));
+	} catch {}
+}
 
 function writeStorageCache(path: string, data: any, ts: number) {
 	try {
@@ -313,12 +329,15 @@ async function request<T>(path: string, init?: RequestInit & { fresh?: boolean }
 		}
 		let fetchPath = path;
 		const fetchInit: RequestInit = { ...init, headers };
-		if (fresh || path.startsWith('/api/admin')) {
+		const bypassStamp = !fresh && method === 'GET' && path.startsWith('/api/') && !path.startsWith('/api/admin')
+			? getAdminBypassStamp()
+			: 0;
+		if (fresh || bypassStamp > 0 || path.startsWith('/api/admin')) {
 			fetchInit.cache = 'no-store';
 		}
-		if (fresh && method === 'GET') {
+		if (method === 'GET' && (fresh || bypassStamp > 0)) {
 			const sep = path.includes('?') ? '&' : '?';
-			fetchPath = `${path}${sep}_t=${Date.now()}`;
+			fetchPath = `${path}${sep}_t=${fresh ? Date.now() : bypassStamp}`;
 		}
 		const res = await fetch(fetchPath, fetchInit);
 		const text = await res.text();
@@ -344,6 +363,7 @@ async function request<T>(path: string, init?: RequestInit & { fresh?: boolean }
 			writeStorageCache(path, data, now);
 		} else if (method !== 'GET' && path.startsWith('/api/admin')) {
 			clearPublicCache();
+			markAdminMutation();
 		}
 
 		return data as T;

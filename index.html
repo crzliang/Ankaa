@@ -15,7 +15,12 @@
 				const theme = saved === 'light' || saved === 'dark' ? saved : prefersDark ? 'dark' : 'light';
 				document.documentElement.setAttribute('data-theme', theme);
 				if (location.pathname === '/' && !location.search) {
-					window.__ANKAA_HOME__ = fetch('/api/home')
+					let homeUrl = '/api/home';
+					try {
+						const mut = Number(localStorage.getItem('ankaa-admin-mutated-at') || 0);
+						if (mut > 0 && Date.now() - mut < 600000) homeUrl = '/api/home?_t=' + mut;
+					} catch {}
+					window.__ANKAA_HOME__ = fetch(homeUrl)
 						.then((r) => (r.ok ? r.json() : null))
 						.catch(() => null);
 				}
