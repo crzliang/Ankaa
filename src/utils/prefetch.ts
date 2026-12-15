@@ -13,9 +13,6 @@ export function prefetchNavTarget(href: string) {
 
 	if (path === '/') {
 		api.home().catch(() => {});
-	} else if (path === '/timeline') {
-		void import('../pages/TimelinePage');
-		api.timeline().catch(() => {});
 	} else if (path === '/categories') {
 		void import('../pages/TaxonomyPages');
 		api.categories().catch(() => {});

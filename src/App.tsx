@@ -3,7 +3,6 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { SiteProvider } from './context/SiteContext';
 import { HomePage } from './pages/HomePage';
 
-const TimelinePage = lazy(() => import('./pages/TimelinePage').then((m) => ({ default: m.TimelinePage })));
 const CategoriesPage = lazy(() => import('./pages/TaxonomyPages').then((m) => ({ default: m.CategoriesPage })));
 const TagsPage = lazy(() => import('./pages/TaxonomyPages').then((m) => ({ default: m.TagsPage })));
 const MoviesPage = lazy(() => import('./pages/MoviesPage').then((m) => ({ default: m.MoviesPage })));
@@ -31,7 +30,6 @@ export function App() {
 				<Suspense fallback={<RouteFallback />}>
 					<Routes>
 						<Route path="/" element={<HomePage />} />
-						<Route path="/timeline" element={<TimelinePage />} />
 						<Route path="/categories" element={<CategoriesPage />} />
 						<Route path="/categories/:category" element={<CategoriesPage />} />
 						<Route path="/tags" element={<TagsPage />} />
