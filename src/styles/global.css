@@ -52,11 +52,12 @@
 }
 
 :root {
-	--font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'PingFang SC',
-		'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-	--font-serif: ui-serif, Georgia, 'Songti SC', 'Noto Serif CJK SC', 'Noto Serif SC', serif;
-	--font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono',
-		'Courier New', monospace;
+	--font-sans: 'Newsreader Variable', 'LXGW WenKai', system-ui, -apple-system, 'Segoe UI', Roboto,
+		'Helvetica Neue', Arial, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+	--font-serif: 'Newsreader Variable', 'LXGW WenKai', ui-serif, Georgia, 'Songti SC',
+		'Noto Serif CJK SC', 'Noto Serif SC', serif;
+	--font-mono: 'Maple Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas,
+		'Liberation Mono', 'Courier New', monospace;
 	--font-heading: var(--font-serif);
 	--font-display: var(--font-serif);
 	--font-body: var(--font-sans);
