@@ -10,7 +10,6 @@ export const site = {
 	},
 	nav: [
 		{ label: '首页', href: '/' },
-		{ label: '时间线', href: '/timeline' },
 		{ label: '分类', href: '/categories' },
 		{ label: '标签', href: '/tags' },
 		{ label: '观影', href: '/movies' },
