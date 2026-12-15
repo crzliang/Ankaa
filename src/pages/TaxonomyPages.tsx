@@ -7,14 +7,26 @@ import { api, peekCache, type Post, type TaxonomyItem } from '../utils/api';
 export function CategoriesPage() {
 	const { category } = useParams();
 	const active = category ? decodeURIComponent(category) : '';
-	const [items, setItems] = useState<TaxonomyItem[]>(
-		() => peekCache<{ items: TaxonomyItem[] }>('/api/categories')?.items || [],
-	);
+	const cachedCats = peekCache<{ items: TaxonomyItem[] }>('/api/categories');
+	const [items, setItems] = useState<TaxonomyItem[]>(() => cachedCats?.items || []);
+	const [taxLoading, setTaxLoading] = useState(() => !cachedCats);
 	const [posts, setPosts] = useState<Post[]>([]);
 	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
-		api.categories().then((res) => setItems(res.items || [])).catch(() => {});
+		let cancelled = false;
+		api
+			.categories()
+			.then((res) => {
+				if (!cancelled) setItems(res.items || []);
+			})
+			.catch(() => {})
+			.finally(() => {
+				if (!cancelled) setTaxLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, []);
 
 	useEffect(() => {
@@ -45,7 +57,7 @@ export function CategoriesPage() {
 		<Layout title={active ? `分类：${active}` : '分类'}>
 			<header className="page-header">
 				<h1>{active ? active : '分类'}</h1>
-				<p>{active ? `共 ${posts.length} 篇文章` : `共 ${items.length} 个分类`}</p>
+				<p>{active ? (loading ? '加载中…' : `共 ${posts.length} 篇文章`) : taxLoading ? '加载中…' : `共 ${items.length} 个分类`}</p>
 			</header>
 
 			<ul className="tax-grid">
@@ -88,14 +100,26 @@ export function CategoriesPage() {
 export function TagsPage() {
 	const { tag } = useParams();
 	const active = tag ? decodeURIComponent(tag) : '';
-	const [items, setItems] = useState<TaxonomyItem[]>(
-		() => peekCache<{ items: TaxonomyItem[] }>('/api/tags')?.items || [],
-	);
+	const cachedTags = peekCache<{ items: TaxonomyItem[] }>('/api/tags');
+	const [items, setItems] = useState<TaxonomyItem[]>(() => cachedTags?.items || []);
+	const [taxLoading, setTaxLoading] = useState(() => !cachedTags);
 	const [posts, setPosts] = useState<Post[]>([]);
 	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
-		api.tags().then((res) => setItems(res.items || [])).catch(() => {});
+		let cancelled = false;
+		api
+			.tags()
+			.then((res) => {
+				if (!cancelled) setItems(res.items || []);
+			})
+			.catch(() => {})
+			.finally(() => {
+				if (!cancelled) setTaxLoading(false);
+			});
+		return () => {
+			cancelled = true;
+		};
 	}, []);
 
 	useEffect(() => {
@@ -126,7 +150,7 @@ export function TagsPage() {
 		<Layout title={active ? `标签：#${active}` : '标签'}>
 			<header className="page-header">
 				<h1>{active ? `#${active}` : '标签'}</h1>
-				<p>{active ? `共 ${posts.length} 篇文章` : `共 ${items.length} 个标签`}</p>
+				<p>{active ? (loading ? '加载中…' : `共 ${posts.length} 篇文章`) : taxLoading ? '加载中…' : `共 ${items.length} 个标签`}</p>
 			</header>
 
 			<ul className="tax-grid">

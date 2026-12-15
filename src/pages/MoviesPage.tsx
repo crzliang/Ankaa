@@ -95,9 +95,11 @@ export function MoviesPage() {
 							))}
 						</div>
 
-						<label className="watch-sort">
+						<label className="watch-sort" htmlFor="movie-sort">
 							排序
 							<select
+								id="movie-sort"
+								name="movie-sort"
 								value={sortBy}
 								onChange={(e) => setSortBy(e.target.value as 'watched' | 'rating' | 'year')}
 							>

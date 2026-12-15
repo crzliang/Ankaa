@@ -13,6 +13,8 @@ interface Props {
 	width?: 'reading' | 'wide' | 'article';
 }
 
+let lastSiteViews: ViewStats | null = null;
+
 export function Layout({ children, title, width = 'reading' }: Props) {
 	const location = useLocation();
 	const { siteConfig } = useSite();
@@ -21,7 +23,7 @@ export function Layout({ children, title, width = 'reading' }: Props) {
 	);
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [showTop, setShowTop] = useState(false);
-	const [views, setViews] = useState<ViewStats | null>(null);
+	const [views, setViews] = useState<ViewStats | null>(() => lastSiteViews);
 
 	useEffect(() => {
 		document.title = title ? `${title} · ${siteConfig.name}` : `${siteConfig.name} · ${siteConfig.tagline}`;
@@ -36,6 +38,7 @@ export function Layout({ children, title, width = 'reading' }: Props) {
 			api
 				.recordView(location.pathname)
 				.then((v) => {
+					lastSiteViews = v;
 					if (!cancelled) setViews(v);
 				})
 				.catch(() => {});

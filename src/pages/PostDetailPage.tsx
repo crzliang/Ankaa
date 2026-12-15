@@ -5,6 +5,7 @@ import { AiBadge, PinBadge } from '../components/Badges';
 import { api, peekCache, type PostDetailResponse } from '../utils/api';
 import { estimateReading, formatDateYMD } from '../utils/date';
 import { renderMarkdown } from '../utils/markdown';
+import { prefetchPost } from '../utils/prefetch';
 
 export function PostDetailPage() {
 	const location = useLocation();
@@ -250,7 +251,12 @@ export function PostDetailPage() {
 
 					<nav className="post-nav" aria-label="相邻文章">
 						{prev ? (
-							<Link className="post-nav-item" to={prev.permalink}>
+							<Link
+								className="post-nav-item"
+								to={prev.permalink}
+								onMouseEnter={() => prefetchPost(prev.permalink)}
+								onFocus={() => prefetchPost(prev.permalink)}
+							>
 								<span className="post-nav-label">上一篇</span>
 								<span className="post-nav-title">{prev.title}</span>
 							</Link>
@@ -261,7 +267,12 @@ export function PostDetailPage() {
 							</span>
 						)}
 						{next ? (
-							<Link className="post-nav-item is-next" to={next.permalink}>
+							<Link
+								className="post-nav-item is-next"
+								to={next.permalink}
+								onMouseEnter={() => prefetchPost(next.permalink)}
+								onFocus={() => prefetchPost(next.permalink)}
+							>
 								<span className="post-nav-label">下一篇</span>
 								<span className="post-nav-title">{next.title}</span>
 							</Link>

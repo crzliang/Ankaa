@@ -230,6 +230,7 @@ export function setAdminToken(token: string | null) {
 }
 
 const publicCache = new Map<string, { data: any; ts: number }>();
+const inFlight = new Map<string, Promise<any>>();
 const PUBLIC_CACHE_TTL = 60_000;
 const STORAGE_CACHE_PREFIX = 'ankaa-swr:';
 const STORAGE_MAX_AGE = 24 * 60 * 60 * 1000; // 24h
@@ -295,52 +296,67 @@ async function request<T>(path: string, init?: RequestInit & { fresh?: boolean }
 		if (hit && Date.now() - hit.ts < PUBLIC_CACHE_TTL) {
 			return hit.data as T;
 		}
-	}
-
-	const headers = new Headers(init?.headers);
-	if (!headers.has('Content-Type') && init?.body) {
-		headers.set('Content-Type', 'application/json');
-	}
-	const token = getAdminToken();
-	if (token && path.startsWith('/api/admin')) {
-		headers.set('Authorization', `Bearer ${token}`);
-	}
-	let fetchPath = path;
-	const fetchInit: RequestInit = { ...init, headers };
-	if (fresh || path.startsWith('/api/admin')) {
-		fetchInit.cache = 'no-store';
-	}
-	if (fresh && method === 'GET') {
-		const sep = path.includes('?') ? '&' : '?';
-		fetchPath = `${path}${sep}_t=${Date.now()}`;
-	}
-	const res = await fetch(fetchPath, fetchInit);
-	const text = await res.text();
-	let data: any = null;
-	if (text) {
-		try {
-			data = JSON.parse(text);
-		} catch {
-			if (res.ok) {
-				throw new Error(`接口 ${path} 未返回 JSON 数据`);
-			}
-			data = { error: text.slice(0, 120) };
+		const pending = inFlight.get(path);
+		if (pending) {
+			return pending as Promise<T>;
 		}
 	}
-	if (!res.ok) {
-		throw new Error(data?.error || `请求失败 (${res.status})`);
-	}
+
+	const run = (async (): Promise<T> => {
+		const headers = new Headers(init?.headers);
+		if (!headers.has('Content-Type') && init?.body) {
+			headers.set('Content-Type', 'application/json');
+		}
+		const token = getAdminToken();
+		if (token && path.startsWith('/api/admin')) {
+			headers.set('Authorization', `Bearer ${token}`);
+		}
+		let fetchPath = path;
+		const fetchInit: RequestInit = { ...init, headers };
+		if (fresh || path.startsWith('/api/admin')) {
+			fetchInit.cache = 'no-store';
+		}
+		if (fresh && method === 'GET') {
+			const sep = path.includes('?') ? '&' : '?';
+			fetchPath = `${path}${sep}_t=${Date.now()}`;
+		}
+		const res = await fetch(fetchPath, fetchInit);
+		const text = await res.text();
+		let data: any = null;
+		if (text) {
+			try {
+				data = JSON.parse(text);
+			} catch {
+				if (res.ok) {
+					throw new Error(`接口 ${path} 未返回 JSON 数据`);
+				}
+				data = { error: text.slice(0, 120) };
+			}
+		}
+		if (!res.ok) {
+			throw new Error(data?.error || `请求失败 (${res.status})`);
+		}
+
+		if (cacheable) {
+			if (publicCache.size > 120) publicCache.clear();
+			const now = Date.now();
+			publicCache.set(path, { data, ts: now });
+			writeStorageCache(path, data, now);
+		} else if (method !== 'GET' && path.startsWith('/api/admin')) {
+			clearPublicCache();
+		}
+
+		return data as T;
+	})();
 
 	if (cacheable) {
-		if (publicCache.size > 120) publicCache.clear();
-		const now = Date.now();
-		publicCache.set(path, { data, ts: now });
-		writeStorageCache(path, data, now);
-	} else if (method !== 'GET' && path.startsWith('/api/admin')) {
-		clearPublicCache();
+		inFlight.set(path, run);
+		run.finally(() => {
+			if (inFlight.get(path) === run) inFlight.delete(path);
+		});
 	}
 
-	return data as T;
+	return run;
 }
 
 let homeInFlight: Promise<HomeBootstrap> | null = null;
