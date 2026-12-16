@@ -835,7 +835,7 @@
 }
 
 .game-recap-grid.is-single {
-	grid-template-columns: minmax(0, 44rem);
+	grid-template-columns: minmax(0, 36rem);
 }
 
 .game-recap-card {
@@ -914,9 +914,7 @@
 .game-recap-frame img {
 	display: block;
 	width: 100%;
-	max-height: 540px;
-	object-fit: cover;
-	object-position: top;
+	height: auto;
 	transition: transform 0.25s var(--ease);
 }
 
