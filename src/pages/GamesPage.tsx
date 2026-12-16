@@ -129,17 +129,7 @@ export function GamesPage() {
 										const title = displayTitle(item);
 										return (
 											<figure key={item.id} className="game-recap-card">
-												<div className="game-recap-head">
-													<span className="game-platform-tag">{item.platform || 'Steam'}</span>
-													<span className="game-recap-title">{title}</span>
-													<button
-														type="button"
-														className="game-recap-zoom"
-														onClick={() => setLightbox(item)}
-													>
-														看原图
-													</button>
-												</div>
+												<h3 className="game-recap-heading">{title}</h3>
 												<button
 													type="button"
 													className="game-recap-frame"

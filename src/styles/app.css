@@ -842,73 +842,32 @@
 	margin: 0;
 	display: flex;
 	flex-direction: column;
-	border: 1px solid var(--line);
-	border-radius: var(--radius);
-	background: var(--bg-1);
-	overflow: hidden;
-	transition: border-color 0.15s var(--ease);
+	gap: 0.65rem;
 }
 
-.game-recap-card:hover {
-	border-color: var(--line-strong);
-}
-
-.game-recap-head {
-	display: flex;
-	align-items: center;
-	gap: 0.55rem;
-	padding: 0.65rem 0.85rem;
-	border-bottom: 1px solid var(--line);
-	background: var(--bg-0);
-}
-
-.game-platform-tag {
-	flex-shrink: 0;
-	padding: 0.08rem 0.42rem;
-	border: 1px solid var(--line-strong);
-	border-radius: var(--radius-sm);
-	font-family: var(--font-mono);
-	font-size: 0.68rem;
-	letter-spacing: 0.04em;
-	color: var(--ink-soft);
-}
-
-.game-recap-title {
-	flex: 1;
-	min-width: 0;
+.game-recap-heading {
+	margin: 0;
 	font-family: var(--font-heading);
-	font-size: 0.92rem;
+	font-size: 1.0625rem;
 	font-weight: 600;
+	line-height: 1.4;
 	color: var(--ink);
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
-.game-recap-zoom {
-	flex-shrink: 0;
-	border: 0;
-	background: none;
-	padding: 0.1rem 0.25rem;
-	cursor: pointer;
-	font-family: var(--font-mono);
-	font-size: 0.7rem;
-	color: var(--ink-faint);
-	transition: color 0.15s var(--ease);
-}
-
-.game-recap-zoom:hover {
-	color: var(--accent);
 }
 
 .game-recap-frame {
 	display: block;
 	width: 100%;
 	padding: 0;
-	border: 0;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
 	background: var(--bg-1);
 	cursor: zoom-in;
 	overflow: hidden;
+	transition: border-color 0.15s var(--ease);
+}
+
+.game-recap-frame:hover {
+	border-color: var(--line-strong);
 }
 
 .game-recap-frame img {
@@ -918,15 +877,13 @@
 	transition: transform 0.25s var(--ease);
 }
 
-.game-recap-card:hover .game-recap-frame img {
-	transform: scale(1.01);
+.game-recap-frame:hover img {
+	transform: scale(1.008);
 }
 
 .game-recap-note {
-	padding: 0.7rem 0.85rem;
-	border-top: 1px solid var(--line);
-	background: var(--bg-0);
-	font-size: 0.86rem;
+	margin: 0;
+	font-size: 0.875rem;
 	line-height: 1.65;
 	color: var(--ink-soft);
 }
