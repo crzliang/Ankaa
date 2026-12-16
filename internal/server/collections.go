@@ -1,12 +1,57 @@
 package server
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"sort"
+	"time"
 
 	"ankaa-functions/internal/model"
 )
+
+func (s *Server) loadGameRecaps(ctx context.Context) ([]model.Game, error) {
+	q := url.Values{}
+	q.Set("select", "key,value")
+	q.Set("key", "eq.game_recaps")
+	q.Set("limit", "1")
+
+	var rows []settingRow
+	if err := s.pg.Select(ctx, "site_settings", q, &rows); err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return []model.Game{}, nil
+	}
+	var items []model.Game
+	if err := json.Unmarshal(rows[0].Value, &items); err != nil || items == nil {
+		return []model.Game{}, nil
+	}
+	sort.Slice(items, func(i, j int) bool {
+		if items[i].Year != items[j].Year {
+			return items[i].Year > items[j].Year
+		}
+		if items[i].SortOrder != items[j].SortOrder {
+			return items[i].SortOrder < items[j].SortOrder
+		}
+		return items[i].ID > items[j].ID
+	})
+	return items, nil
+}
+
+func (s *Server) saveGameRecaps(ctx context.Context, items []model.Game) error {
+	if items == nil {
+		items = []model.Game{}
+	}
+	payload := map[string]any{
+		"key":        "game_recaps",
+		"value":      items,
+		"updated_at": time.Now().Format(time.RFC3339),
+	}
+	var updated []settingRow
+	return s.pg.Upsert(ctx, "site_settings", "key", payload, &updated)
+}
 
 func (s *Server) handleListMovies(w http.ResponseWriter, r *http.Request) {
 	q := url.Values{}
@@ -26,17 +71,10 @@ func (s *Server) handleListMovies(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleListGames(w http.ResponseWriter, r *http.Request) {
-	q := url.Values{}
-	q.Set("select", "*")
-	q.Set("order", "hours.desc,sort_order.asc,id.asc")
-
-	var games []model.Game
-	if err := s.pg.Select(r.Context(), "games", q, &games); err != nil {
+	games, err := s.loadGameRecaps(r.Context())
+	if err != nil {
 		handlePGError(w, err)
 		return
-	}
-	if games == nil {
-		games = []model.Game{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": games})
 }

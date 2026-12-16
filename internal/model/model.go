@@ -79,12 +79,13 @@ type Movie struct {
 }
 
 type Game struct {
-	ID        int64   `json:"id,omitempty"`
-	Title     string  `json:"title"`
-	AppID     int64   `json:"appid"`
-	Hours     float64 `json:"hours"`
-	Cover     string  `json:"cover"`
-	SortOrder int     `json:"sort_order"`
+	ID        int64  `json:"id,omitempty"`
+	Year      int    `json:"year"`
+	Platform  string `json:"platform"`
+	Title     string `json:"title"`
+	Image     string `json:"image"`
+	Note      string `json:"note"`
+	SortOrder int    `json:"sort_order"`
 }
 
 type FriendGroup struct {

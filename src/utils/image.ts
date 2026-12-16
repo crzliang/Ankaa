@@ -6,6 +6,7 @@
  */
 
 const MAX_EDGE = 2560;
+const MAX_LONG_HEIGHT = 12000;
 const WEBP_QUALITY = 0.85;
 
 export async function compressImageToWebP(file: File): Promise<File> {
@@ -20,7 +21,19 @@ export async function compressImageToWebP(file: File): Promise<File> {
 		const bitmap = await createImageBitmap(file);
 		let width = bitmap.width;
 		let height = bitmap.height;
-		if (width > MAX_EDGE || height > MAX_EDGE) {
+		// For tall long screenshots (e.g. Steam annual recap), only cap width so text stays sharp.
+		const isTallScreenshot = height > width * 2;
+		if (isTallScreenshot) {
+			if (width > MAX_EDGE) {
+				const scale = MAX_EDGE / width;
+				width = Math.round(width * scale);
+				height = Math.round(height * scale);
+			}
+			if (height > MAX_LONG_HEIGHT) {
+				bitmap.close();
+				return file;
+			}
+		} else if (width > MAX_EDGE || height > MAX_EDGE) {
 			const scale = MAX_EDGE / Math.max(width, height);
 			width = Math.round(width * scale);
 			height = Math.round(height * scale);

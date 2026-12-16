@@ -190,7 +190,15 @@ export function AdminPage() {
 		status: 'watched' as 'watched' | 'rewatched' | 'watchlist',
 		review: '',
 	});
-	const [gameForm, setGameForm] = useState({ id: 0, title: '', appid: 0, hours: 0, cover: '', sort_order: 0 });
+	const [gameForm, setGameForm] = useState({
+		id: 0,
+		year: new Date().getFullYear(),
+		platform: 'Steam',
+		title: '',
+		image: '',
+		note: '',
+		sort_order: 0,
+	});
 	const [travelForm, setTravelForm] = useState({
 		id: 0,
 		year: new Date().getFullYear(),
@@ -1739,9 +1747,9 @@ export function AdminPage() {
 						<div>
 							<div className="adm-head">
 								<div>
-									<h1>游戏</h1>
+									<h1>游戏年度总结</h1>
 									<p className="adm-head-sub">
-										共 {games.length} 款 · 累计 {games.reduce((s, g) => s + Number(g.hours || 0), 0).toFixed(1)} 小时
+										共 {games.length} 份总结 · 覆盖 {new Set(games.map((g) => g.year)).size} 个年份
 									</p>
 								</div>
 								<div className="adm-head-actions">
@@ -1752,12 +1760,20 @@ export function AdminPage() {
 											if (showAddGame && gameForm.id === 0) {
 												setShowAddGame(false);
 											} else {
-												setGameForm({ id: 0, title: '', appid: 0, hours: 0, cover: '', sort_order: 0 });
+												setGameForm({
+													id: 0,
+													year: new Date().getFullYear(),
+													platform: 'Steam',
+													title: '',
+													image: '',
+													note: '',
+													sort_order: 0,
+												});
 												setShowAddGame(true);
 											}
 										}}
 									>
-										{showAddGame && gameForm.id === 0 ? '收起表单' : '+ 新增游戏'}
+										{showAddGame && gameForm.id === 0 ? '收起表单' : '+ 新增年度总结'}
 									</button>
 								</div>
 							</div>
@@ -1766,48 +1782,79 @@ export function AdminPage() {
 								<div className="adm-panel">
 									<div className="adm-panel-head">
 										<h2 className="adm-panel-title">
-											{gameForm.id ? `编辑游戏 #${gameForm.id}` : '新增 Steam 游戏'}
+											{gameForm.id ? `编辑年度总结 #${gameForm.id}` : '新增游戏年度总结'}
 										</h2>
 										<button type="button" className="adm-act-btn" onClick={() => setShowAddGame(false)}>
 											取消
 										</button>
 									</div>
+
+									<div className="adm-pills" style={{ marginBottom: '0.85rem' }}>
+										{['Steam', 'PlayStation', 'Nintendo Switch', 'Xbox', 'WeGame', 'Epic', '米游社', '其他'].map(
+											(plat) => (
+												<button
+													key={plat}
+													type="button"
+													className={`adm-pill${gameForm.platform === plat ? ' is-active' : ''}`}
+													onClick={() => setGameForm({ ...gameForm, platform: plat })}
+												>
+													{plat}
+												</button>
+											),
+										)}
+									</div>
+
 									<div className="admin-row">
 										<div className="admin-field">
-											<label>游戏名</label>
+											<label>年份</label>
+											<input
+												type="number"
+												min={2000}
+												max={2100}
+												value={gameForm.year}
+												onChange={(e) =>
+													setGameForm({ ...gameForm, year: Number(e.target.value) || new Date().getFullYear() })
+												}
+											/>
+										</div>
+										<div className="admin-field">
+											<label>平台（可自定义）</label>
+											<input
+												value={gameForm.platform}
+												onChange={(e) => setGameForm({ ...gameForm, platform: e.target.value })}
+												placeholder="Steam / PlayStation / Switch..."
+											/>
+										</div>
+										<div className="admin-field">
+											<label>标题（留空自动生成）</label>
 											<input
 												value={gameForm.title}
 												onChange={(e) => setGameForm({ ...gameForm, title: e.target.value })}
+												placeholder={`${gameForm.year} ${gameForm.platform || 'Steam'} 年度回顾`}
 											/>
 										</div>
 										<div className="admin-field">
-											<label>Steam AppID</label>
+											<label>同年排序（越小越靠前）</label>
 											<input
 												type="number"
-												value={gameForm.appid}
-												onChange={(e) => setGameForm({ ...gameForm, appid: Number(e.target.value) })}
+												value={gameForm.sort_order}
+												onChange={(e) => setGameForm({ ...gameForm, sort_order: Number(e.target.value) || 0 })}
 											/>
 										</div>
-										<div className="admin-field">
-											<label>游玩时长（小时）</label>
-											<input
-												type="number"
-												step="0.1"
-												value={gameForm.hours}
-												onChange={(e) => setGameForm({ ...gameForm, hours: Number(e.target.value) })}
-											/>
-										</div>
-										<div className="admin-field">
-											<label>自定义封面（可选 / 上传 R2）</label>
+									</div>
+
+									<div className="admin-row" style={{ marginTop: '0.75rem' }}>
+										<div className="admin-field" style={{ flex: 2 }}>
+											<label>年度总结图片（上传到 R2 games/ 或填链接）</label>
 											<div style={{ display: 'flex', gap: '0.4rem' }}>
 												<input
 													style={{ flex: 1 }}
-													value={gameForm.cover}
-													onChange={(e) => setGameForm({ ...gameForm, cover: e.target.value })}
-													placeholder="/games/xxx.jpg"
+													value={gameForm.image}
+													onChange={(e) => setGameForm({ ...gameForm, image: e.target.value })}
+													placeholder="/api/media/games/..."
 												/>
 												<label className="adm-act-btn" style={{ display: 'inline-flex', alignItems: 'center' }}>
-													上传
+													上传图片
 													<input
 														type="file"
 														accept="image/*"
@@ -1815,7 +1862,7 @@ export function AdminPage() {
 														onChange={(e) => {
 															if (e.target.files)
 																uploadMediaFiles(e.target.files, 'games', (url) =>
-																	setGameForm((f) => ({ ...f, cover: url })),
+																	setGameForm((f) => ({ ...f, image: url })),
 																);
 															e.target.value = '';
 														}}
@@ -1823,32 +1870,61 @@ export function AdminPage() {
 												</label>
 											</div>
 										</div>
+										<div className="admin-field" style={{ flex: 2 }}>
+											<label>简短备注（可选）</label>
+											<input
+												value={gameForm.note}
+												onChange={(e) => setGameForm({ ...gameForm, note: e.target.value })}
+												placeholder="例如：今年沉迷博德之门 3 和黑神话"
+											/>
+										</div>
 									</div>
+
+									{gameForm.image && (
+										<div style={{ marginTop: '0.85rem' }}>
+											<img
+												src={gameForm.image}
+												alt="预览"
+												style={{
+													maxHeight: '220px',
+													maxWidth: '100%',
+													borderRadius: 'var(--radius-sm)',
+													border: '1px solid var(--line)',
+													objectFit: 'contain',
+												}}
+											/>
+										</div>
+									)}
+
 									<div style={{ marginTop: '1rem' }}>
 										<button
 											type="button"
 											className="ui-btn btn-primary"
 											onClick={async () => {
-												if (!gameForm.title || !gameForm.appid) return;
+												if (!gameForm.image.trim()) {
+													notify('请先上传或填写年度总结图片');
+													return;
+												}
 												const payload = {
+													year: Number(gameForm.year) || new Date().getFullYear(),
+													platform: gameForm.platform.trim() || 'Steam',
 													title: gameForm.title.trim(),
-													appid: Number(gameForm.appid),
-													hours: Number(gameForm.hours),
-													cover: gameForm.cover,
+													image: gameForm.image.trim(),
+													note: gameForm.note.trim(),
 													sort_order: Number(gameForm.sort_order) || 0,
 												};
 												if (gameForm.id) {
 													await api.adminUpdateGame(gameForm.id, payload);
-													notify('游戏已更新');
+													notify('年度总结已更新');
 												} else {
 													await api.adminCreateGame(payload);
-													notify('游戏已添加');
+													notify('年度总结已添加');
 												}
 												setShowAddGame(false);
 												refreshAll();
 											}}
 										>
-											{gameForm.id ? '保存修改' : '保存游戏'}
+											{gameForm.id ? '保存修改' : '保存年度总结'}
 										</button>
 									</div>
 								</div>
@@ -1858,67 +1934,76 @@ export function AdminPage() {
 								<table className="adm-table">
 									<thead>
 										<tr>
-											<th>封面</th>
-											<th>游戏名</th>
-											<th>AppID</th>
-											<th>时长</th>
+											<th>预览</th>
+											<th>年份</th>
+											<th>平台</th>
+											<th>标题与备注</th>
 											<th>操作</th>
 										</tr>
 									</thead>
 									<tbody>
-										{games.map((g) => (
-											<tr key={g.id}>
-												<td>
-													<img
-														src={g.cover || `/games/${g.appid}.jpg`}
-														alt=""
-														className="adm-thumb"
-														loading="lazy"
-													/>
-												</td>
-												<td>
-													<strong>{g.title}</strong>
-												</td>
-												<td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.76rem', color: 'var(--ink-soft)' }}>
-													{g.appid}
-												</td>
-												<td style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem' }}>{g.hours} h</td>
-												<td>
-													<div className="adm-row-actions">
-														<button
-															type="button"
-															className="adm-act-btn"
-															onClick={() => {
-																setGameForm({
-																	id: g.id,
-																	title: g.title,
-																	appid: g.appid,
-																	hours: Number(g.hours),
-																	cover: g.cover || '',
-																	sort_order: g.sort_order || 0,
-																});
-																setShowAddGame(true);
-																window.scrollTo({ top: 0, behavior: 'smooth' });
-															}}
-														>
-															编辑
-														</button>
-														<button
-															type="button"
-															className="adm-act-btn is-danger"
-															onClick={async () => {
-																if (!window.confirm(`删除「${g.title}」？`)) return;
-																await api.adminDeleteGame(g.id);
-																notify('已删除');
-																refreshAll();
-															}}
-														>
-															删除
-														</button>
-													</div>
+										{games.length === 0 ? (
+											<tr>
+												<td colSpan={5} style={{ textAlign: 'center', color: 'var(--ink-soft)', padding: '2rem' }}>
+													暂无年度总结，点击右上角「+ 新增年度总结」上传 Steam 或其他平台的年度回顾图
 												</td>
 											</tr>
-										))}
+										) : (
+											games.map((g) => (
+												<tr key={g.id}>
+													<td>
+														<img src={g.image} alt="" className="adm-thumb" loading="lazy" />
+													</td>
+													<td style={{ fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{g.year}</td>
+													<td>
+														<span className="adm-badge">{g.platform || 'Steam'}</span>
+													</td>
+													<td>
+														<strong>{g.title || `${g.year} ${g.platform || 'Steam'} 年度总结`}</strong>
+														{g.note && (
+															<div style={{ fontSize: '0.78rem', color: 'var(--ink-soft)', marginTop: '0.15rem' }}>
+																{g.note}
+															</div>
+														)}
+													</td>
+													<td>
+														<div className="adm-row-actions">
+															<button
+																type="button"
+																className="adm-act-btn"
+																onClick={() => {
+																	setGameForm({
+																		id: g.id,
+																		year: g.year || new Date().getFullYear(),
+																		platform: g.platform || 'Steam',
+																		title: g.title || '',
+																		image: g.image || '',
+																		note: g.note || '',
+																		sort_order: g.sort_order || 0,
+																	});
+																	setShowAddGame(true);
+																	window.scrollTo({ top: 0, behavior: 'smooth' });
+																}}
+															>
+																编辑
+															</button>
+															<button
+																type="button"
+																className="adm-act-btn is-danger"
+																onClick={async () => {
+																	if (!window.confirm(`删除「${g.year} ${g.platform}」年度总结？`)) return;
+																	await api.adminDeleteGame(g.id);
+																	notify('已删除');
+																	refreshAll();
+																}}
+															>
+																删除
+															</button>
+														</div>
+													</td>
+												</tr>
+											))
+										)}
 									</tbody>
 								</table>
 							</div>

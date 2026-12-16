@@ -79,10 +79,11 @@ export interface Movie {
 
 export interface Game {
 	id: number;
+	year: number;
+	platform: string;
 	title: string;
-	appid: number;
-	hours: number;
-	cover: string;
+	image: string;
+	note: string;
 	sort_order: number;
 }
 

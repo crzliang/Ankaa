@@ -174,8 +174,12 @@ func main() {
 		}
 	}
 
-	// 3. Update games.cover
-	var games []model.Game
+	// 3. Update legacy games.cover
+	var games []struct {
+		ID    int64  `json:"id"`
+		AppID int64  `json:"appid"`
+		Cover string `json:"cover"`
+	}
 	gq := url.Values{"select": {"*"}}
 	if err := pg.Select(ctx, "games", gq, &games); err != nil {
 		log.Fatalf("select games: %v", err)

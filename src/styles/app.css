@@ -814,6 +814,191 @@
 	color: var(--ink-faint);
 }
 
+/* Game Annual Recaps ------------------------------------------------------ */
+.game-year-list {
+	margin-top: 2rem;
+	display: flex;
+	flex-direction: column;
+	gap: 3rem;
+}
+
+.game-year-section {
+	display: flex;
+	flex-direction: column;
+}
+
+.game-recap-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+	gap: 1.5rem;
+	margin-top: 1.25rem;
+}
+
+.game-recap-grid.is-single {
+	grid-template-columns: minmax(0, 44rem);
+}
+
+.game-recap-card {
+	margin: 0;
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--bg-1);
+	overflow: hidden;
+	transition: border-color 0.15s var(--ease);
+}
+
+.game-recap-card:hover {
+	border-color: var(--line-strong);
+}
+
+.game-recap-head {
+	display: flex;
+	align-items: center;
+	gap: 0.55rem;
+	padding: 0.65rem 0.85rem;
+	border-bottom: 1px solid var(--line);
+	background: var(--bg-0);
+}
+
+.game-platform-tag {
+	flex-shrink: 0;
+	padding: 0.08rem 0.42rem;
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius-sm);
+	font-family: var(--font-mono);
+	font-size: 0.68rem;
+	letter-spacing: 0.04em;
+	color: var(--ink-soft);
+}
+
+.game-recap-title {
+	flex: 1;
+	min-width: 0;
+	font-family: var(--font-heading);
+	font-size: 0.92rem;
+	font-weight: 600;
+	color: var(--ink);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.game-recap-zoom {
+	flex-shrink: 0;
+	border: 0;
+	background: none;
+	padding: 0.1rem 0.25rem;
+	cursor: pointer;
+	font-family: var(--font-mono);
+	font-size: 0.7rem;
+	color: var(--ink-faint);
+	transition: color 0.15s var(--ease);
+}
+
+.game-recap-zoom:hover {
+	color: var(--accent);
+}
+
+.game-recap-frame {
+	display: block;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: var(--bg-1);
+	cursor: zoom-in;
+	overflow: hidden;
+}
+
+.game-recap-frame img {
+	display: block;
+	width: 100%;
+	max-height: 540px;
+	object-fit: cover;
+	object-position: top;
+	transition: transform 0.25s var(--ease);
+}
+
+.game-recap-card:hover .game-recap-frame img {
+	transform: scale(1.01);
+}
+
+.game-recap-note {
+	padding: 0.7rem 0.85rem;
+	border-top: 1px solid var(--line);
+	background: var(--bg-0);
+	font-size: 0.86rem;
+	line-height: 1.65;
+	color: var(--ink-soft);
+}
+
+.recap-lightbox {
+	position: fixed;
+	inset: 0;
+	z-index: 200;
+	background: rgba(12, 12, 12, 0.86);
+	overflow-y: auto;
+	padding: 2rem 1rem;
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+}
+
+.recap-lightbox-inner {
+	width: min(920px, 100%);
+	background: var(--bg-0);
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius);
+	overflow: hidden;
+}
+
+.recap-lightbox-bar {
+	position: sticky;
+	top: 0;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	padding: 0.7rem 1rem;
+	background: var(--bg-0);
+	border-bottom: 1px solid var(--line);
+	font-family: var(--font-mono);
+	font-size: 0.76rem;
+	color: var(--ink-soft);
+}
+
+.recap-lightbox-close {
+	border: 1px solid var(--line-strong);
+	border-radius: var(--radius-sm);
+	background: transparent;
+	color: var(--ink);
+	padding: 0.2rem 0.55rem;
+	font-family: var(--font-mono);
+	font-size: 0.72rem;
+	cursor: pointer;
+}
+
+.recap-lightbox-close:hover {
+	border-color: var(--accent);
+	color: var(--accent);
+}
+
+.recap-lightbox-inner img {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.recap-lightbox-note {
+	margin: 0;
+	padding: 0.85rem 1rem;
+	border-top: 1px solid var(--line);
+	font-size: 0.9rem;
+	line-height: 1.7;
+	color: var(--ink-soft);
+}
+
 /* Friends ----------------------------------------------------------------- */
 .link-groups {
 	margin-top: 2.5rem;

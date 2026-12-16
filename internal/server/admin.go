@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -136,7 +137,12 @@ func (s *Server) handleAdminCounts(w http.ResponseWriter, r *http.Request) {
 	wg.Add(8)
 	go countTable("posts", &postsN)
 	go countTable("movies", &moviesN)
-	go countTable("games", &gamesN)
+	go func() {
+		defer wg.Done()
+		if list, err := s.loadGameRecaps(r.Context()); err == nil {
+			gamesN = len(list)
+		}
+	}()
 	go countTable("travel_routes", &travelN)
 	go countTable("friends", &friendsN)
 	go countTable("devices", &devicesN)
@@ -429,7 +435,7 @@ func (s *Server) handleAdminDeleteMovie(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, map[string]bool{"deleted": true})
 }
 
-// --- Admin Games ---
+// --- Admin Games (Annual Recaps stored in site_settings: game_recaps) ---
 
 func (s *Server) handleAdminCreateGame(w http.ResponseWriter, r *http.Request) {
 	var in model.Game
@@ -437,40 +443,110 @@ func (s *Server) handleAdminCreateGame(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	in.ID = 0
-	var created []model.Game
-	if err := s.pg.Insert(r.Context(), "games", in, &created); err != nil {
+	in.Image = strings.TrimSpace(in.Image)
+	if in.Image == "" {
+		writeError(w, http.StatusBadRequest, "请上传或填写年度总结图片")
+		return
+	}
+	if in.Year <= 0 {
+		in.Year = time.Now().Year()
+	}
+	in.Platform = strings.TrimSpace(in.Platform)
+	if in.Platform == "" {
+		in.Platform = "Steam"
+	}
+	in.Title = strings.TrimSpace(in.Title)
+	in.Note = strings.TrimSpace(in.Note)
+
+	items, err := s.loadGameRecaps(r.Context())
+	if err != nil {
 		handlePGError(w, err)
 		return
 	}
-	writeJSON(w, http.StatusCreated, created[0])
+	var maxID int64
+	for _, it := range items {
+		if it.ID > maxID {
+			maxID = it.ID
+		}
+	}
+	in.ID = maxID + 1
+	items = append(items, in)
+	if err := s.saveGameRecaps(r.Context(), items); err != nil {
+		handlePGError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, in)
 }
 
 func (s *Server) handleAdminUpdateGame(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusBadRequest, "invalid game recap id")
+		return
+	}
 	var in model.Game
 	if err := decodeJSON(r, &in); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	in.ID = 0
-	q := url.Values{}
-	q.Set("id", "eq."+r.PathValue("id"))
-	var updated []model.Game
-	if err := s.pg.Update(r.Context(), "games", q, in, &updated); err != nil {
+	in.Image = strings.TrimSpace(in.Image)
+	if in.Image == "" {
+		writeError(w, http.StatusBadRequest, "请上传或填写年度总结图片")
+		return
+	}
+	if in.Year <= 0 {
+		in.Year = time.Now().Year()
+	}
+	in.Platform = strings.TrimSpace(in.Platform)
+	if in.Platform == "" {
+		in.Platform = "Steam"
+	}
+	in.Title = strings.TrimSpace(in.Title)
+	in.Note = strings.TrimSpace(in.Note)
+	in.ID = id
+
+	items, err := s.loadGameRecaps(r.Context())
+	if err != nil {
 		handlePGError(w, err)
 		return
 	}
-	if len(updated) == 0 {
-		writeError(w, http.StatusNotFound, "game not found")
+	found := false
+	for i := range items {
+		if items[i].ID == id {
+			items[i] = in
+			found = true
+			break
+		}
+	}
+	if !found {
+		writeError(w, http.StatusNotFound, "game recap not found")
 		return
 	}
-	writeJSON(w, http.StatusOK, updated[0])
+	if err := s.saveGameRecaps(r.Context(), items); err != nil {
+		handlePGError(w, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, in)
 }
 
 func (s *Server) handleAdminDeleteGame(w http.ResponseWriter, r *http.Request) {
-	q := url.Values{}
-	q.Set("id", "eq."+r.PathValue("id"))
-	if err := s.pg.Delete(r.Context(), "games", q); err != nil {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeError(w, http.StatusBadRequest, "invalid game recap id")
+		return
+	}
+	items, err := s.loadGameRecaps(r.Context())
+	if err != nil {
+		handlePGError(w, err)
+		return
+	}
+	next := make([]model.Game, 0, len(items))
+	for _, it := range items {
+		if it.ID != id {
+			next = append(next, it)
+		}
+	}
+	if err := s.saveGameRecaps(r.Context(), next); err != nil {
 		handlePGError(w, err)
 		return
 	}
