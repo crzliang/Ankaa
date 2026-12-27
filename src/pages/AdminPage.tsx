@@ -770,13 +770,12 @@ export function AdminPage() {
 				<div className="adm-topbar-right">
 					<button
 						type="button"
-						className="ui-btn btn-primary"
-						style={{ minHeight: '32px', padding: '0 0.65rem' }}
+						className="ui-btn btn-primary adm-topbar-new"
 						onClick={() => navigate('/admin/posts/new')}
 					>
 						+ 写文章
 					</button>
-					<Link to="/" className="adm-act-btn" style={{ padding: '0.35rem 0.65rem' }}>
+					<Link to="/" className="adm-act-btn adm-topbar-home">
 						前台 ↗
 					</Link>
 					<button
@@ -797,7 +796,7 @@ export function AdminPage() {
 							</svg>
 						)}
 					</button>
-					<button type="button" className="adm-act-btn" style={{ padding: '0.35rem 0.65rem' }} onClick={handleLogout}>
+					<button type="button" className="adm-act-btn adm-topbar-logout" onClick={handleLogout}>
 						退出
 					</button>
 				</div>

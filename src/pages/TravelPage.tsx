@@ -190,27 +190,17 @@ export function TravelPage() {
 								const meta = travelModes[rt.mode] ?? travelModes.crh;
 								return (
 									<li key={rt.id} className="timeline-row">
-										<div
-											style={{
-												display: 'grid',
-												gridTemplateColumns: '4rem minmax(0, 1fr) auto',
-												gap: '0 1rem',
-												padding: '0.6rem 0',
-												alignItems: 'baseline',
-											}}
-										>
-											<span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: meta.color }}>
+										<div className="travel-row">
+											<span className="travel-row-mode" style={{ color: meta.color }}>
 												{meta.label}
 											</span>
-											<span>
+											<span className="travel-row-route">
 												{rt.from_city} → {rt.to_city}
 												{rt.note && (
-													<span style={{ color: 'var(--ink-soft)', marginLeft: '0.5rem', fontSize: '0.85rem' }}>
-														{rt.note}
-													</span>
+													<span className="travel-row-note">{rt.note}</span>
 												)}
 											</span>
-											<span className="timeline-cat">{(rt.dates || []).join(', ')}</span>
+											<span className="timeline-cat travel-row-dates">{(rt.dates || []).join(', ')}</span>
 										</div>
 									</li>
 								);

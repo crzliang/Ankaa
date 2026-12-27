@@ -75,7 +75,7 @@
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 1rem;
+	gap: 0.75rem;
 	height: 54px;
 	padding: 0 1.5rem;
 	border-bottom: 1px solid var(--line);
@@ -112,6 +112,21 @@
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
+	flex-shrink: 0;
+}
+
+.adm-topbar-right > * {
+	flex-shrink: 0;
+	white-space: nowrap;
+}
+
+.adm-topbar-right .ui-btn {
+	min-height: 32px;
+	padding: 0 0.65rem;
+}
+
+.adm-topbar .adm-act-btn {
+	padding: 0.35rem 0.65rem;
 }
 
 .adm-body {
@@ -853,6 +868,22 @@
 }
 
 @media (max-width: 780px) {
+	.adm-topbar {
+		gap: 0.5rem;
+		padding: 0 0.75rem;
+	}
+	.adm-brand-tag {
+		display: none;
+	}
+	.adm-topbar-right {
+		gap: 0.35rem;
+	}
+	.adm-topbar-right .ui-btn {
+		padding: 0 0.55rem;
+	}
+	.adm-topbar .adm-act-btn {
+		padding: 0.35rem 0.55rem;
+	}
 	.adm-body {
 		grid-template-columns: minmax(0, 1fr);
 	}
@@ -860,17 +891,29 @@
 		border-right: 0;
 		border-bottom: 1px solid var(--line);
 		flex-direction: row;
-		overflow-x: auto;
-		padding: 0.6rem 0.75rem;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+		overflow-x: visible;
+		padding: 0.5rem 0.75rem;
 	}
 	.adm-nav-group-label {
 		display: none;
 	}
+	.adm-nav-count {
+		display: none;
+	}
 	.adm-nav-item {
 		width: auto;
+		padding: 0.34rem 0.55rem;
 		white-space: nowrap;
 	}
 	.adm-main {
 		padding: 1.25rem 1rem 3rem;
+	}
+}
+
+@media (max-width: 360px) {
+	.adm-topbar-home {
+		display: none;
 	}
 }

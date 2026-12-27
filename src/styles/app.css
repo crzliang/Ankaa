@@ -136,6 +136,12 @@
 	}
 }
 
+@media (max-width: 380px) {
+	.site-header .nav-list {
+		gap: 0.45rem;
+	}
+}
+
 /* Footer ------------------------------------------------------------------ */
 .site-footer {
 	margin-top: 4.5rem;
@@ -1122,6 +1128,50 @@
 	color: var(--ink-soft);
 }
 
+.travel-row {
+	display: grid;
+	grid-template-columns: 4rem minmax(0, 1fr) auto;
+	gap: 0 1rem;
+	padding: 0.6rem 0;
+	align-items: baseline;
+}
+
+.travel-row-mode {
+	font-family: var(--font-mono);
+	font-size: 0.72rem;
+	white-space: nowrap;
+}
+
+.travel-row-route {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.travel-row-note {
+	margin-left: 0.5rem;
+	font-size: 0.85rem;
+	color: var(--ink-soft);
+}
+
+.travel-row-dates {
+	text-align: right;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+	.travel-row {
+		grid-template-columns: 3.5rem minmax(0, 1fr);
+		row-gap: 0.15rem;
+	}
+	.travel-row-dates {
+		grid-column: 2;
+		text-align: left;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+}
+
 /* About & FetchCard ------------------------------------------------------- */
 .about {
 	display: grid;
@@ -1201,6 +1251,12 @@
 	color: var(--ink);
 	font-size: 0.95rem;
 	outline: none;
+}
+
+.search-input-row input::-webkit-search-cancel-button,
+.search-input-row input::-webkit-search-decoration {
+	-webkit-appearance: none;
+	appearance: none;
 }
 
 .search-results {
