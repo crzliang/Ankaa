@@ -171,27 +171,24 @@ export function Layout({ children, title, width = 'reading' }: Props) {
 					<p className="footer-text">
 						© {year} {siteConfig.name}
 					</p>
-					<p className="footer-meta">
-						<LicenseNotice />
-						{siteConfig.footer_extra_name && siteConfig.footer_extra_url && (
-							<>
-								<span className="sep">·</span>
-								<a href={siteConfig.footer_extra_url} target="_blank" rel="noopener noreferrer">
-									{siteConfig.footer_extra_name}
-								</a>
-							</>
-						)}
-						<span className="sep">·</span>
-						<Link to="/admin">管理</Link>
-					</p>
+					{siteConfig.footer_extra_name && siteConfig.footer_extra_url && (
+						<p className="footer-meta">
+							<a href={siteConfig.footer_extra_url} target="_blank" rel="noopener noreferrer">
+								{siteConfig.footer_extra_name}
+							</a>
+						</p>
+					)}
+					{siteConfig.license_name && (
+						<p className="footer-meta">
+							<LicenseNotice />
+						</p>
+					)}
+					{views && (views.site_pv > 0 || views.site_uv > 0) && (
+						<p className="footer-stats">
+							访客 {views.site_uv}·浏览 {views.site_pv}
+						</p>
+					)}
 				</div>
-				{views && (views.site_pv > 0 || views.site_uv > 0) && (
-					<p className="footer-stats">
-						访客 {views.site_uv}
-						<span className="sep">·</span>
-						浏览 {views.site_pv}
-					</p>
-				)}
 			</footer>
 
 			{showTop && (
