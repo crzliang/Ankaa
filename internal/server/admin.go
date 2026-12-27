@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -265,10 +266,13 @@ func (s *Server) handleAdminCreatePost(w http.ResponseWriter, r *http.Request) {
 		in.Category = "未分类"
 	}
 	pub := time.Now()
-	if in.PublishedAt != "" {
-		if t, err := parseFlexibleTime(in.PublishedAt); err == nil {
-			pub = t
+	if s := strings.TrimSpace(in.PublishedAt); s != "" {
+		t, err := parseFlexibleTime(s)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "发布时间格式无效")
+			return
 		}
+		pub = t
 	}
 	pwHash := ""
 	if in.Password != nil && strings.TrimSpace(*in.Password) != "" {
@@ -333,10 +337,13 @@ func (s *Server) handleAdminUpdatePost(w http.ResponseWriter, r *http.Request) {
 	if strings.TrimSpace(in.Permalink) != "" {
 		payload["permalink"] = normalizePermalink(in.Permalink)
 	}
-	if in.PublishedAt != "" {
-		if t, err := parseFlexibleTime(in.PublishedAt); err == nil {
-			payload["published_at"] = t.Format(time.RFC3339)
+	if s := strings.TrimSpace(in.PublishedAt); s != "" {
+		t, err := parseFlexibleTime(s)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "发布时间格式无效")
+			return
 		}
+		payload["published_at"] = t.Format(time.RFC3339)
 	}
 	if in.Password != nil {
 		if strings.TrimSpace(*in.Password) == "" {
@@ -739,14 +746,16 @@ func parseFlexibleTime(s string) (time.Time, error) {
 	s = strings.TrimSpace(s)
 	cst := time.FixedZone("CST", 8*3600)
 	for _, layout := range []string{
-		time.RFC3339,
+		time.RFC3339Nano,
 		"2006-01-02T15:04:05",
+		"2006-01-02T15:04",
 		"2006-01-02 15:04:05",
+		"2006-01-02 15:04",
 		"2006-01-02",
 	} {
 		if t, err := time.ParseInLocation(layout, s, cst); err == nil {
 			return t, nil
 		}
 	}
-	return time.Time{}, http.ErrAbortHandler
+	return time.Time{}, fmt.Errorf("invalid time: %q", s)
 }

@@ -20,7 +20,7 @@ import {
 	type TravelRoute,
 } from '../utils/api';
 import { renderAnsiToHtml } from '../utils/ansi';
-import { formatDateYMD } from '../utils/date';
+import { formatDateYMD, formatDateTimeLocalCST } from '../utils/date';
 import { renderMarkdown } from '../utils/markdown';
 import { travelModes } from '../utils/travel';
 import { isWebAuthnSupported, loginWithPasskey, registerPasskey } from '../utils/webauthn';
@@ -43,8 +43,6 @@ type Section =
 type PostFilter = 'all' | 'published' | 'draft' | 'pinned' | 'encrypted';
 
 function createEmptyPost(): PostFormState {
-	const now = new Date();
-	const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 	return {
 		id: 0,
 		title: '',
@@ -53,7 +51,7 @@ function createEmptyPost(): PostFormState {
 		content: '',
 		category: '随笔',
 		tags: '',
-		published_at: local,
+		published_at: formatDateTimeLocalCST(new Date()),
 		draft: false,
 		pin: 0,
 		ai: false,
@@ -385,7 +383,7 @@ export function AdminPage() {
 						content: p.content || '',
 						category: p.category,
 						tags: (p.tags || []).join(', '),
-						published_at: p.published_at ? p.published_at.slice(0, 16) : '',
+						published_at: formatDateTimeLocalCST(p.published_at),
 						draft: p.draft,
 						pin: p.pin,
 						ai: p.ai,

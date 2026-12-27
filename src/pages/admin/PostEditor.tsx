@@ -148,7 +148,7 @@ export function PostEditor({ form, saving, onChange, onSubmit, onCancel, onNotif
 						/>
 					</div>
 					<div className="admin-field">
-						<label>发布时间</label>
+						<label>发布时间（北京时间）</label>
 						<input
 							type="datetime-local"
 							value={form.published_at}

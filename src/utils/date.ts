@@ -13,6 +13,22 @@ export function formatDateYMD(input: string | Date): string {
 	return `${y}-${m}-${day}`;
 }
 
+export function formatDateTimeLocalCST(input: string | Date): string {
+	const d = typeof input === 'string' ? new Date(input) : input;
+	if (Number.isNaN(d.getTime())) return '';
+	const parts = new Intl.DateTimeFormat('zh-CN', {
+		timeZone: 'Asia/Shanghai',
+		year: 'numeric',
+		month: '2-digit',
+		day: '2-digit',
+		hour: '2-digit',
+		minute: '2-digit',
+		hourCycle: 'h23',
+	}).formatToParts(d);
+	const pick = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+	return `${pick('year')}-${pick('month')}-${pick('day')}T${pick('hour')}:${pick('minute')}`;
+}
+
 export function formatDateMD(input: string | Date): string {
 	const ymd = formatDateYMD(input);
 	return ymd ? ymd.slice(5) : '';
