@@ -2913,7 +2913,9 @@ export function AdminPage() {
 							<div className="adm-head">
 								<div>
 									<h1>站点配置</h1>
-									<p className="adm-head-sub">修改站点名称、标语、分页数、许可协议与页脚外链，保存后全站即时生效</p>
+									<p className="adm-head-sub">
+										修改站点名称、标语、分页数、许可协议与页脚外链；站点名称 + 标语用于链接预览标题，SEO 简介用于链接预览描述，保存后全站即时生效
+									</p>
 								</div>
 								<div className="adm-head-actions">
 									<button
