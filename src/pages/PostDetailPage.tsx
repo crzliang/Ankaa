@@ -2,16 +2,13 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Layout } from '../components/Layout';
 import { AiBadge, PinBadge } from '../components/Badges';
-import { useSite } from '../context/SiteContext';
 import { api, peekCache, type PostDetailResponse } from '../utils/api';
 import { estimateReading, formatDateYMD } from '../utils/date';
 import { renderMarkdown } from '../utils/markdown';
 import { prefetchPost } from '../utils/prefetch';
-import { buildQzoneShareUrl, createArticleShareCard } from '../utils/share';
 
 export function PostDetailPage() {
 	const location = useLocation();
-	const { siteConfig } = useSite();
 	const permalink = location.pathname.endsWith('/') ? location.pathname : `${location.pathname}/`;
 
 	const cacheKey = `/api/posts/by-permalink?permalink=${encodeURIComponent(permalink)}`;
@@ -62,22 +59,6 @@ export function PostDetailPage() {
 		if (!rawContent || isLocked) return { html: '', headings: [] };
 		return renderMarkdown(rawContent);
 	}, [rawContent, isLocked]);
-
-	const qzoneShareUrl = useMemo(() => {
-		if (!data) return '';
-		const card = createArticleShareCard({
-			title: data.post.title,
-			permalink,
-			description: data.post.description,
-			content: rawContent,
-			contentHtml: rendered.html,
-			locked: isLocked,
-			siteURL: siteConfig.site_url,
-			siteName: siteConfig.name,
-			siteDescription: siteConfig.description,
-		});
-		return buildQzoneShareUrl(card);
-	}, [data, isLocked, permalink, rawContent, rendered.html, siteConfig]);
 
 	// Wire up code copy buttons and image lightbox clicks inside rendered prose
 	useEffect(() => {
@@ -182,17 +163,6 @@ export function PostDetailPage() {
 							·
 						</span>
 						<span>{post.views} 次浏览</span>
-						<span className="sep" aria-hidden="true">
-							·
-						</span>
-						<a
-							href={qzoneShareUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							title="分享到 QQ 空间"
-						>
-							分享到 QQ 空间
-						</a>
 						<span className="sep" aria-hidden="true">
 							·
 						</span>
