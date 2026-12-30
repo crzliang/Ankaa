@@ -2914,7 +2914,7 @@ export function AdminPage() {
 								<div>
 									<h1>站点配置</h1>
 									<p className="adm-head-sub">
-										修改站点名称、标语、分页数、许可协议与页脚外链；站点名称 + 标语用于链接预览标题，SEO 简介用于链接预览描述，保存后全站即时生效
+										修改站点名称、标语、分页数、许可协议与页脚外链；站点名称 + 标语用于链接预览标题，SEO 简介与关键词用于页面描述和关键词，保存后全站即时生效
 									</p>
 								</div>
 								<div className="adm-head-actions">
@@ -2993,6 +2993,15 @@ export function AdminPage() {
 									<input
 										value={siteForm.description}
 										onChange={(e) => setSiteForm({ ...siteForm, description: e.target.value })}
+									/>
+								</div>
+
+								<div className="admin-field" style={{ marginTop: '0.85rem' }}>
+									<label>站点关键词 (Meta Keywords)</label>
+									<input
+										value={siteForm.keywords}
+										onChange={(e) => setSiteForm({ ...siteForm, keywords: e.target.value })}
+										placeholder="用逗号分隔，例如：crzliang, 个人博客, 记录"
 									/>
 								</div>
 

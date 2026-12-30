@@ -19,6 +19,7 @@ func (s *Server) defaultSiteConfig() model.SiteConfig {
 		Name:            s.cfg.SiteName,
 		Tagline:         s.cfg.SiteTagline,
 		Description:     s.cfg.SiteName,
+		Keywords:        "",
 		Author:          s.cfg.SiteName,
 		Email:           "me@crzliang.cn",
 		SiteURL:         s.cfg.SiteURL,
@@ -63,6 +64,7 @@ func (s *Server) loadPublicSettings(ctx context.Context) (model.SiteConfig, []mo
 					}
 					siteCfg.Tagline = parsed.Tagline
 					siteCfg.Description = parsed.Description
+					siteCfg.Keywords = parsed.Keywords
 					siteCfg.Author = parsed.Author
 					siteCfg.Email = parsed.Email
 					if parsed.SiteURL != "" {

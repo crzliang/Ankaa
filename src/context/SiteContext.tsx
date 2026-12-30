@@ -6,6 +6,7 @@ const DEFAULT_CONFIG: SiteConfig = {
 	name: defaultSite.name,
 	tagline: defaultSite.tagline,
 	description: defaultSite.description,
+	keywords: defaultSite.keywords,
 	author: defaultSite.author,
 	email: defaultSite.email,
 	site_url: 'https://blog.crzliang.cn',
@@ -53,11 +54,19 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
 	}, [refreshSite]);
 
 	useEffect(() => {
-		const meta = document.querySelector('meta[name="description"]');
-		if (meta && siteConfig.description) {
-			meta.setAttribute('content', siteConfig.description);
-		}
-	}, [siteConfig.description]);
+		const setMeta = (name: string, content: string) => {
+			if (!content) return;
+			let meta = document.querySelector(`meta[name="${name}"]`);
+			if (!meta) {
+				meta = document.createElement('meta');
+				meta.setAttribute('name', name);
+				document.head.appendChild(meta);
+			}
+			meta.setAttribute('content', content);
+		};
+		setMeta('description', siteConfig.description);
+		setMeta('keywords', siteConfig.keywords);
+	}, [siteConfig.description, siteConfig.keywords]);
 
 	return (
 		<SiteContext.Provider value={{ siteConfig, socials, refreshSite }}>{children}</SiteContext.Provider>

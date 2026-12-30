@@ -151,6 +151,7 @@ type SiteConfig struct {
 	Name            string `json:"name"`
 	Tagline         string `json:"tagline"`
 	Description     string `json:"description"`
+	Keywords        string `json:"keywords"`
 	Author          string `json:"author"`
 	Email           string `json:"email"`
 	SiteURL         string `json:"site_url"`

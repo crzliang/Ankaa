@@ -150,6 +150,7 @@ export interface SiteConfig {
 	name: string;
 	tagline: string;
 	description: string;
+	keywords: string;
 	author: string;
 	email: string;
 	site_url: string;

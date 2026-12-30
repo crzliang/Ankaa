@@ -2,6 +2,7 @@ export const site = {
 	name: 'crzliang',
 	tagline: '记录片刻，拾起光阴',
 	description: 'crzliang — 一个简约、克制的个人博客',
+	keywords: '',
 	author: 'crzliang',
 	email: 'me@crzliang.cn',
 	license: {

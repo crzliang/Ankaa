@@ -12,12 +12,14 @@ type SiteSettings = {
 	name?: string;
 	tagline?: string;
 	description?: string;
+	keywords?: string;
 };
 
 type PreviewMeta = {
 	title: string;
 	description: string;
 	siteName: string;
+	keywords: string;
 };
 
 const SETTINGS_TTL_MS = 15_000;
@@ -53,6 +55,7 @@ function buildPreviewMeta(payload: unknown): PreviewMeta | null {
 	const name = asString(site.name);
 	const tagline = asString(site.tagline);
 	const description = asString(site.description);
+	const keywords = asString(site.keywords).replace(/\s+/g, ' ');
 	const title = [name, tagline].filter(Boolean).join(' · ') || description;
 	if (!title) return null;
 
@@ -60,6 +63,7 @@ function buildPreviewMeta(payload: unknown): PreviewMeta | null {
 		title,
 		description: description || tagline || name || title,
 		siteName: name || title,
+		keywords,
 	};
 }
 
@@ -112,6 +116,9 @@ function upsertMeta(html: string, attr: 'name' | 'property', key: string, conten
 function injectMeta(html: string, meta: PreviewMeta): string {
 	let output = upsertTitle(html, meta.title);
 	output = upsertMeta(output, 'name', 'description', meta.description);
+	if (meta.keywords) {
+		output = upsertMeta(output, 'name', 'keywords', meta.keywords);
+	}
 	output = upsertMeta(output, 'property', 'og:title', meta.title);
 	output = upsertMeta(output, 'property', 'og:description', meta.description);
 	output = upsertMeta(output, 'property', 'og:site_name', meta.siteName);
